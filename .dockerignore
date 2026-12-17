@@ -1,0 +1,7 @@
+target/
+.git/
+.env
+neurovault.db
+neurovault.db-shm
+neurovault.db-wal
+*.log

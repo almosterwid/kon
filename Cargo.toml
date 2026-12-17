@@ -1,0 +1,118 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/storage",
+    "crates/auth",
+    "crates/users",
+    "crates/ai_providers",
+    "crates/integrations_firecrawl",
+    "crates/knowledge",
+    "crates/graph",
+    "crates/verification",
+    "crates/import_export",
+    "crates/app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[workspace.dependencies]
+# Core serialization & time
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.11", features = ["v4", "serde", "js"] }
+
+# Errors & logging
+thiserror = "2.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# Async & web
+tokio = { version = "1.43", features = ["full"] }
+async-trait = "0.1"
+futures = "0.3"
+axum = { version = "0.8", features = ["multipart"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip", "limit"] }
+http = "1.2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+
+# Dioxus
+dioxus = { version = "0.7", features = ["fullstack", "router"] }
+
+# Database
+sqlx = { version = "0.8", features = ["runtime-tokio", "tls-rustls", "sqlite", "postgres", "chrono", "uuid", "migrate"] }
+
+# Security & crypto
+argon2 = "0.5"
+chacha20poly1305 = "0.10"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+rand = "0.8"
+
+# Parsing & import/export
+pulldown-cmark = "0.12"
+regex = "1.11"
+csv = "1.3"
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+quick-xml = "0.37"
+lopdf = "0.34"
+png = "0.17"
+url = "2.5"
+dotenvy = "0.15"
+
+# WASM / Browser Canvas
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = [
+    "Window",
+    "Document",
+    "Element",
+    "HtmlElement",
+    "HtmlCanvasElement",
+    "CanvasRenderingContext2d",
+    "DomRect",
+    "MouseEvent",
+    "WheelEvent",
+    "KeyboardEvent",
+    "MediaQueryList",
+    "Storage",
+    "Blob",
+    "BlobPropertyBag",
+    "Url",
+    "HtmlAnchorElement",
+    "Performance",
+    "CssStyleDeclaration",
+    "File",
+    "FileList",
+    "HtmlInputElement",
+] }
+
+# Internal workspace crates
+neurovault-core = { path = "crates/core" }
+neurovault-storage = { path = "crates/storage" }
+neurovault-auth = { path = "crates/auth" }
+neurovault-users = { path = "crates/users" }
+neurovault-ai-providers = { path = "crates/ai_providers" }
+neurovault-firecrawl = { path = "crates/integrations_firecrawl" }
+neurovault-knowledge = { path = "crates/knowledge" }
+neurovault-graph = { path = "crates/graph" }
+neurovault-verification = { path = "crates/verification" }
+neurovault-import-export = { path = "crates/import_export" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+
+[profile.wasm-dev]
+inherits = "dev"
+opt-level = 1
+
+[profile.server-dev]
+inherits = "dev"

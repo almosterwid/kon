@@ -1,0 +1,16 @@
+# Build artifacts
+/target
+crates/app/assets/tailwind.css
+
+# Local secrets & databases
+.env
+.env.local
+.env.*.local
+client_secret_*.json
+neurovault.db
+neurovault.db-shm
+neurovault.db-wal
+
+# OS & editor files
+.DS_Store
+*.log

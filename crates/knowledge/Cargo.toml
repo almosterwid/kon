@@ -1,0 +1,14 @@
+[package]
+name = "neurovault-knowledge"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+neurovault-core = { workspace = true, features = ["server"] }
+neurovault-storage.workspace = true
+sqlx.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+regex.workspace = true

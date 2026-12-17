@@ -1,0 +1,89 @@
+services:
+  neurovault:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        RUSTUP_MIRROR: ${RUSTUP_MIRROR:-https://rsproxy.cn}
+        CARGO_MIRROR_INDEX: ${CARGO_MIRROR_INDEX:-sparse+https://mirrors.ustc.edu.cn/crates.io-index/}
+    network_mode: host
+    environment:
+      IP: 0.0.0.0
+      PORT: ${PORT:-8080}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///data/neurovault.db?mode=rwc}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-change-me-in-production-32bytes-secret}
+      FIRECRAWL_BASE_URL: ${FIRECRAWL_BASE_URL:-https://api.firecrawl.dev}
+      FIRECRAWL_API_KEY: ${FIRECRAWL_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://127.0.0.1:11434}
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      RUST_LOG: ${RUST_LOG:-neurovault=info,tower_http=info}
+    volumes:
+      - neurovault_data:/data
+    restart: unless-stopped
+
+  # Optional local LLM inference: `docker compose --profile ollama up`
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    network_mode: host
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: unless-stopped
+
+  # Optional PostgreSQL backend (listens on 5433 to avoid clashing with host Postgres on 5432):
+  # DATABASE_URL=postgres://neurovault:neurovault@127.0.0.1:5433/neurovault docker compose --profile postgres up
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    network_mode: host
+    command: ["postgres", "-p", "${POSTGRES_PORT:-5433}"]
+    environment:
+      POSTGRES_USER: neurovault
+      POSTGRES_PASSWORD: neurovault
+      POSTGRES_DB: neurovault
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p ${POSTGRES_PORT:-5433} -U neurovault -d neurovault"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  # Optional self-hosted Firecrawl web layer: `docker compose --profile firecrawl up`
+  firecrawl-redis:
+    image: redis:7-alpine
+    profiles: ["firecrawl"]
+    restart: unless-stopped
+
+  firecrawl-playwright:
+    image: ghcr.io/mendableai/playwright-service:latest
+    profiles: ["firecrawl"]
+    environment:
+      PORT: 3000
+    restart: unless-stopped
+
+  firecrawl:
+    image: ghcr.io/mendableai/firecrawl:latest
+    profiles: ["firecrawl"]
+    depends_on:
+      - firecrawl-redis
+      - firecrawl-playwright
+    ports:
+      - "3002:3002"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3002
+      REDIS_URL: redis://firecrawl-redis:6379
+      REDIS_RATE_LIMIT_URL: redis://firecrawl-redis:6379
+      PLAYWRIGHT_MICROSERVICE_URL: http://firecrawl-playwright:3000/scrape
+      USE_DB_AUTHENTICATION: "false"
+    restart: unless-stopped
+
+volumes:
+  neurovault_data:
+  ollama_models:
+  postgres_data:

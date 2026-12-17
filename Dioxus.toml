@@ -1,0 +1,11 @@
+[application]
+name = "kon"
+sub_package = "neurovault-app"
+default_platform = "web"
+
+[web.app]
+title = "Kon — Living Knowledge Graph & Fact Verification"
+
+[web.watcher]
+reload_html = true
+watch_path = ["crates/app/src", "crates/app/assets", "crates/app/tailwind.css"]
