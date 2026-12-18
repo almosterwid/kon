@@ -14,6 +14,7 @@ pub struct AppConfig {
     pub google_client_id: Option<String>,
     pub google_client_secret: Option<String>,
     pub google_redirect_uri: Option<String>,
+    pub brevo_api_key: Option<String>,
     pub resend_api_key: Option<String>,
     pub email_from: String,
     pub llm_requests_per_minute: u32,
@@ -64,6 +65,10 @@ impl AppConfig {
         let google_redirect_uri = env::var("GOOGLE_REDIRECT_URI")
             .ok()
             .filter(|v| !v.trim().is_empty());
+        let brevo_api_key = env::var("BREVO_API_KEY")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty());
         let resend_api_key = env::var("RESEND_API_KEY")
             .ok()
             .map(|v| v.trim().to_string())
@@ -141,6 +146,7 @@ impl AppConfig {
             google_client_id,
             google_client_secret,
             google_redirect_uri,
+            brevo_api_key,
             resend_api_key,
             email_from,
             llm_requests_per_minute,
@@ -164,7 +170,7 @@ impl AppConfig {
     }
 
     pub fn email_reset_configured(&self) -> bool {
-        self.resend_api_key.is_some()
+        self.brevo_api_key.is_some() || self.resend_api_key.is_some()
     }
 
     pub fn s3_configured(&self) -> bool {

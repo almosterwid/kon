@@ -180,7 +180,7 @@ pub fn AuthPage() -> Element {
                         }
                         p { class: "text-xs mt-1.5 m-0", style: "color: var(--nv-text-muted);",
                             if is_reset {
-                                "6-digit verification code via Resend · Expires in 15 minutes"
+                                "6-digit verification code via Email · Expires in 15 minutes"
                             } else {
                                 "Argon2id credential hashing · HttpOnly cookie sessions"
                             }
@@ -310,7 +310,7 @@ pub fn AuthPage() -> Element {
                                 div {
                                     class: "rounded-xl px-3.5 py-2.5 text-xs border",
                                     style: "background: var(--nv-glass-subtle); border-color: var(--nv-border); color: var(--nv-text-secondary);",
-                                    "Resend email delivery is ready — add RESEND_API_KEY and EMAIL_FROM to your server environment variables to activate sending."
+                                    "Email password reset is ready — add BREVO_API_KEY (or RESEND_API_KEY) and EMAIL_FROM to your server environment variables to activate sending."
                                 }
                             }
 

@@ -274,15 +274,16 @@ impl AuthService {
     }
 
     /// Generates a 6-digit password reset code, hashes it at rest (SHA-256),
-    /// enforces per-account cooldown & hourly rate limits (protecting Resend's 100/day free quota),
-    /// and delivers the email via Resend's HTTPS REST API (`POST https://api.resend.com/emails`).
+    /// enforces per-account cooldown & hourly rate limits, and delivers the email
+    /// via Brevo (`BREVO_API_KEY`, works with any verified Gmail or free domain)
+    /// or Resend (`RESEND_API_KEY`, for paid custom domains).
     pub async fn request_password_reset(&self, email: &str) -> AppResult<String> {
         let email = validate_email(email)?;
-        let api_key = self.config.resend_api_key.as_deref().ok_or_else(|| {
-            AppError::validation(
-                "Password reset emails are not active yet. Set RESEND_API_KEY and EMAIL_FROM in your server environment variables.",
-            )
-        })?;
+        if !self.config.email_reset_configured() {
+            return Err(AppError::validation(
+                "Password reset emails are not active yet. Set BREVO_API_KEY (or RESEND_API_KEY) and EMAIL_FROM in your server environment variables.",
+            ));
+        }
 
         let generic_ok =
             "If an account exists for that email, a 6-digit verification code has been sent (valid for 15 minutes).".to_string();
@@ -314,9 +315,15 @@ impl AuthService {
         }
 
         let code = self.issue_reset_code_for_user(user_id).await?;
-        self.send_resend_reset_email(api_key, &email, &record.display_name, &code)
-            .await?;
-        info!(email = %email, "Dispatched 6-digit password reset code via Resend");
+        if let Some(brevo_key) = self.config.brevo_api_key.as_deref() {
+            self.send_brevo_reset_email(brevo_key, &email, &record.display_name, &code)
+                .await?;
+            info!(email = %email, "Dispatched 6-digit password reset code via Brevo");
+        } else if let Some(resend_key) = self.config.resend_api_key.as_deref() {
+            self.send_resend_reset_email(resend_key, &email, &record.display_name, &code)
+                .await?;
+            info!(email = %email, "Dispatched 6-digit password reset code via Resend");
+        }
 
         Ok(generic_ok)
     }
@@ -406,6 +413,43 @@ impl AuthService {
         Ok(code)
     }
 
+    async fn send_brevo_reset_email(
+        &self,
+        api_key: &str,
+        to_email: &str,
+        display_name: &str,
+        code: &str,
+    ) -> AppResult<()> {
+        let (sender_name, sender_email) = parse_email_sender(&self.config.email_from);
+        let (html, text) = build_reset_email_bodies(display_name, code);
+
+        let resp = self
+            .http
+            .post("https://api.brevo.com/v3/smtp/email")
+            .header("api-key", api_key)
+            .header("accept", "application/json")
+            .json(&json!({
+                "sender": { "name": sender_name, "email": sender_email },
+                "to": [{ "email": to_email, "name": display_name }],
+                "subject": format!("Your Kon password reset code: {code}"),
+                "htmlContent": html,
+                "textContent": text,
+            }))
+            .send()
+            .await
+            .map_err(|e| AppError::external(format!("Brevo API request failed: {e}")))?;
+
+        if !resp.status().is_success() {
+            let status = resp.status();
+            let body = resp.text().await.unwrap_or_default();
+            warn!(status = %status, body = %body, "Brevo email delivery failed");
+            return Err(AppError::external(format!(
+                "Could not send reset email via Brevo (HTTP {status}). Check BREVO_API_KEY and verified EMAIL_FROM sender."
+            )));
+        }
+        Ok(())
+    }
+
     async fn send_resend_reset_email(
         &self,
         api_key: &str,
@@ -413,19 +457,7 @@ impl AuthService {
         display_name: &str,
         code: &str,
     ) -> AppResult<()> {
-        let safe_name = display_name.replace('<', "&lt;").replace('>', "&gt;");
-        let html = format!(
-            "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:28px;background:#0a0f1d;color:#f1f5f9;border-radius:14px;border:1px solid #1e293b;\">\
-                <div style=\"font-family:monospace;font-size:11px;letter-spacing:0.14em;color:#fcee0a;text-transform:uppercase;\">KON · PASSWORD RESET</div>\
-                <h2 style=\"margin:10px 0 8px;font-size:20px;color:#ffffff;\">Reset your Kon password</h2>\
-                <p style=\"margin:0 0 18px;font-size:14px;line-height:1.55;color:#cbd5e1;\">Hi {safe_name}, enter this 6-digit code in Kon to choose a new password. It expires in {RESET_CODE_TTL_MINUTES} minutes.</p>\
-                <div style=\"font-family:monospace;font-size:32px;font-weight:700;letter-spacing:0.28em;text-align:center;padding:16px 20px;background:#111827;border:1px solid #334155;border-radius:10px;color:#fcee0a;\">{code}</div>\
-                <p style=\"margin:18px 0 0;font-size:12px;color:#94a3b8;\">If you did not request a password reset, you can safely ignore this email.</p>\
-            </div>"
-        );
-        let text = format!(
-            "Hi {display_name},\n\nYour Kon password reset code is: {code}\n\nThis code expires in {RESET_CODE_TTL_MINUTES} minutes. If you did not request this, you can safely ignore this email."
-        );
+        let (html, text) = build_reset_email_bodies(display_name, code);
 
         let resp = self
             .http
@@ -469,6 +501,42 @@ impl AuthService {
     }
 }
 
+fn build_reset_email_bodies(display_name: &str, code: &str) -> (String, String) {
+    let safe_name = display_name.replace('<', "&lt;").replace('>', "&gt;");
+    let html = format!(
+        "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:28px;background:#0a0f1d;color:#f1f5f9;border-radius:14px;border:1px solid #1e293b;\">\
+            <div style=\"font-family:monospace;font-size:11px;letter-spacing:0.14em;color:#fcee0a;text-transform:uppercase;\">KON · PASSWORD RESET</div>\
+            <h2 style=\"margin:10px 0 8px;font-size:20px;color:#ffffff;\">Reset your Kon password</h2>\
+            <p style=\"margin:0 0 18px;font-size:14px;line-height:1.55;color:#cbd5e1;\">Hi {safe_name}, enter this 6-digit code in Kon to choose a new password. It expires in {RESET_CODE_TTL_MINUTES} minutes.</p>\
+            <div style=\"font-family:monospace;font-size:32px;font-weight:700;letter-spacing:0.28em;text-align:center;padding:16px 20px;background:#111827;border:1px solid #334155;border-radius:10px;color:#fcee0a;\">{code}</div>\
+            <p style=\"margin:18px 0 0;font-size:12px;color:#94a3b8;\">If you did not request a password reset, you can safely ignore this email.</p>\
+        </div>"
+    );
+    let text = format!(
+        "Hi {display_name},\n\nYour Kon password reset code is: {code}\n\nThis code expires in {RESET_CODE_TTL_MINUTES} minutes. If you did not request this, you can safely ignore this email."
+    );
+    (html, text)
+}
+
+fn parse_email_sender(raw: &str) -> (String, String) {
+    let trimmed = raw.trim().trim_matches('"');
+    if let (Some(lt), Some(gt)) = (trimmed.find('<'), trimmed.rfind('>')) {
+        if lt < gt {
+            let name = trimmed[..lt].trim().trim_matches('"');
+            let addr = trimmed[lt + 1..gt].trim();
+            return (
+                if name.is_empty() {
+                    "Kon".to_string()
+                } else {
+                    name.to_string()
+                },
+                addr.to_string(),
+            );
+        }
+    }
+    ("Kon".to_string(), trimmed.to_string())
+}
+
 fn generate_six_digit_code() -> String {
     let n = OsRng.next_u32() % 1_000_000;
     format!("{n:06}")
@@ -496,8 +564,18 @@ mod tests {
         pool.migrate().await.expect("migrations");
 
         let mut cfg = AppConfig::from_env();
+        cfg.brevo_api_key = None;
         cfg.resend_api_key = None;
         let svc = AuthService::new(AuthRepository::new(pool), cfg);
+
+        assert_eq!(
+            parse_email_sender("Kon <myemail@gmail.com>"),
+            ("Kon".to_string(), "myemail@gmail.com".to_string())
+        );
+        assert_eq!(
+            parse_email_sender("myemail@gmail.com"),
+            ("Kon".to_string(), "myemail@gmail.com".to_string())
+        );
 
         let reg = svc
             .register("reset@kon.test", "initial-pass-123", "Reset Tester")
