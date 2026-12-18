@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use neurovault_core::{AppError, AppResult, ThemePreference, UserProfile};
-use neurovault_storage::{db_query_execute, db_query_fetch_optional, DbPool};
+use neurovault_storage::{db_query_execute, db_query_fetch_optional, db_query_scalar, DbPool};
 use sqlx::FromRow;
 use uuid::Uuid;
 
@@ -36,6 +36,16 @@ impl AuthUserRecord {
 pub struct SessionRecord {
     pub user_id: String,
     pub expires_at: String,
+}
+
+#[derive(FromRow)]
+pub struct PasswordResetRecord {
+    pub id: String,
+    pub user_id: String,
+    pub code_hash: String,
+    pub attempts: i64,
+    pub expires_at: String,
+    pub used_at: Option<String>,
 }
 
 #[derive(Clone)]
@@ -162,6 +172,114 @@ impl AuthRepository {
             &self.pool,
             "DELETE FROM sessions WHERE token_hash = $1",
             token_hash,
+        )
+        .map_err(|e| AppError::storage(e.to_string()))?;
+        Ok(())
+    }
+
+    pub async fn delete_all_user_sessions(&self, user_id: Uuid) -> AppResult<()> {
+        db_query_execute!(
+            &self.pool,
+            "DELETE FROM sessions WHERE user_id = $1",
+            user_id.to_string(),
+        )
+        .map_err(|e| AppError::storage(e.to_string()))?;
+        Ok(())
+    }
+
+    pub async fn update_password_hash(&self, user_id: Uuid, password_hash: &str) -> AppResult<()> {
+        let now = Utc::now().to_rfc3339();
+        db_query_execute!(
+            &self.pool,
+            "UPDATE users SET password_hash = $1, updated_at = $2 WHERE id = $3",
+            password_hash,
+            &now,
+            user_id.to_string(),
+        )
+        .map_err(|e| AppError::storage(e.to_string()))?;
+        Ok(())
+    }
+
+    pub async fn count_recent_reset_codes(
+        &self,
+        user_id: Uuid,
+        since: DateTime<Utc>,
+    ) -> AppResult<i64> {
+        db_query_scalar!(
+            &self.pool,
+            "SELECT COUNT(*) FROM password_reset_codes WHERE user_id = $1 AND created_at >= $2",
+            user_id.to_string(),
+            since.to_rfc3339(),
+        )
+        .map_err(|e| AppError::storage(e.to_string()))
+    }
+
+    pub async fn invalidate_active_reset_codes(&self, user_id: Uuid) -> AppResult<()> {
+        let now = Utc::now().to_rfc3339();
+        db_query_execute!(
+            &self.pool,
+            "UPDATE password_reset_codes SET used_at = $1 WHERE user_id = $2 AND used_at IS NULL",
+            &now,
+            user_id.to_string(),
+        )
+        .map_err(|e| AppError::storage(e.to_string()))?;
+        Ok(())
+    }
+
+    pub async fn insert_reset_code(
+        &self,
+        user_id: Uuid,
+        code_hash: &str,
+        expires_at: DateTime<Utc>,
+    ) -> AppResult<Uuid> {
+        let id = Uuid::new_v4();
+        let now = Utc::now().to_rfc3339();
+        db_query_execute!(
+            &self.pool,
+            "INSERT INTO password_reset_codes (id, user_id, code_hash, attempts, expires_at, used_at, created_at) \
+             VALUES ($1, $2, $3, 0, $4, NULL, $5)",
+            id.to_string(),
+            user_id.to_string(),
+            code_hash,
+            expires_at.to_rfc3339(),
+            &now,
+        )
+        .map_err(|e| AppError::storage(e.to_string()))?;
+        Ok(id)
+    }
+
+    pub async fn find_latest_active_reset_code(
+        &self,
+        user_id: Uuid,
+    ) -> AppResult<Option<PasswordResetRecord>> {
+        db_query_fetch_optional!(
+            &self.pool,
+            "SELECT id, user_id, code_hash, attempts, expires_at, used_at \
+             FROM password_reset_codes \
+             WHERE user_id = $1 AND used_at IS NULL \
+             ORDER BY created_at DESC LIMIT 1",
+            user_id.to_string(),
+        )
+        .map_err(|e| AppError::storage(e.to_string()))
+    }
+
+    pub async fn increment_reset_code_attempts(&self, reset_id: &str) -> AppResult<()> {
+        db_query_execute!(
+            &self.pool,
+            "UPDATE password_reset_codes SET attempts = attempts + 1 WHERE id = $1",
+            reset_id,
+        )
+        .map_err(|e| AppError::storage(e.to_string()))?;
+        Ok(())
+    }
+
+    pub async fn mark_reset_code_used(&self, reset_id: &str) -> AppResult<()> {
+        let now = Utc::now().to_rfc3339();
+        db_query_execute!(
+            &self.pool,
+            "UPDATE password_reset_codes SET used_at = $1 WHERE id = $2",
+            &now,
+            reset_id,
         )
         .map_err(|e| AppError::storage(e.to_string()))?;
         Ok(())

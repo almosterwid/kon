@@ -14,6 +14,8 @@ pub struct AppConfig {
     pub google_client_id: Option<String>,
     pub google_client_secret: Option<String>,
     pub google_redirect_uri: Option<String>,
+    pub resend_api_key: Option<String>,
+    pub email_from: String,
     pub llm_requests_per_minute: u32,
     pub s3_endpoint: String,
     pub s3_bucket: Option<String>,
@@ -23,6 +25,8 @@ pub struct AppConfig {
     pub max_upload_bytes: i64,
     pub max_user_storage_bytes: i64,
     pub max_user_attachments: i64,
+    pub pg_max_connections: u32,
+    pub max_concurrent_uploads: usize,
 }
 
 impl AppConfig {
@@ -60,6 +64,15 @@ impl AppConfig {
         let google_redirect_uri = env::var("GOOGLE_REDIRECT_URI")
             .ok()
             .filter(|v| !v.trim().is_empty());
+        let resend_api_key = env::var("RESEND_API_KEY")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty());
+        let email_from = env::var("EMAIL_FROM")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| "Kon <no-reply@konsumi.loc.cc>".to_string());
         let llm_requests_per_minute = env::var("LLM_REQUESTS_PER_MINUTE")
             .ok()
             .and_then(|v| v.parse::<u32>().ok())
@@ -104,6 +117,16 @@ impl AppConfig {
             .and_then(|v| v.parse::<i64>().ok())
             .unwrap_or(25)
             .clamp(5, 1_000);
+        let pg_max_connections = env::var("PG_MAX_CONNECTIONS")
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            .unwrap_or(8)
+            .clamp(2, 32);
+        let max_concurrent_uploads = env::var("MAX_CONCURRENT_UPLOADS")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(3)
+            .clamp(1, 16);
 
         Self {
             database_url,
@@ -118,6 +141,8 @@ impl AppConfig {
             google_client_id,
             google_client_secret,
             google_redirect_uri,
+            resend_api_key,
+            email_from,
             llm_requests_per_minute,
             s3_endpoint,
             s3_bucket,
@@ -127,6 +152,8 @@ impl AppConfig {
             max_upload_bytes: max_upload_mb * 1024 * 1024,
             max_user_storage_bytes: max_user_storage_mb * 1024 * 1024,
             max_user_attachments,
+            pg_max_connections,
+            max_concurrent_uploads,
         }
     }
 
@@ -134,6 +161,10 @@ impl AppConfig {
         self.google_client_id.is_some()
             && self.google_client_secret.is_some()
             && self.google_redirect_uri.is_some()
+    }
+
+    pub fn email_reset_configured(&self) -> bool {
+        self.resend_api_key.is_some()
     }
 
     pub fn s3_configured(&self) -> bool {

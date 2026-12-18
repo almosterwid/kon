@@ -274,6 +274,102 @@ impl GraphRepository {
         Ok(())
     }
 
+    pub async fn find_node_by_id(
+        &self,
+        user_id: Uuid,
+        node_id: Uuid,
+    ) -> AppResult<Option<GraphNode>> {
+        let row: Option<NodeRow> = db_query_fetch_optional!(
+            &self.pool,
+            "SELECT id, user_id, knowledge_item_id, label, kind, tags_json, source_label, verification_status, summary FROM graph_nodes WHERE user_id = $1 AND id = $2 LIMIT 1",
+            user_id.to_string(),
+            node_id.to_string(),
+        )
+        .map_err(|e| AppError::storage(e.to_string()))?;
+        row.map(|r| r.into_model(0)).transpose()
+    }
+
+    /// Deletes a graph node and all incident edges cleanly across SQLite & PostgreSQL.
+    /// Returns the deleted node if it existed.
+    pub async fn delete_node(&self, user_id: Uuid, node_id: Uuid) -> AppResult<Option<GraphNode>> {
+        let existing = self.find_node_by_id(user_id, node_id).await?;
+        if existing.is_none() {
+            return Ok(None);
+        }
+        let uid = user_id.to_string();
+        let nid = node_id.to_string();
+
+        db_query_execute!(
+            &self.pool,
+            "DELETE FROM graph_edges WHERE user_id = $1 AND (source_id = $2 OR target_id = $2)",
+            uid.as_str(),
+            nid.as_str(),
+        )
+        .map_err(|e| AppError::storage(e.to_string()))?;
+
+        db_query_execute!(
+            &self.pool,
+            "DELETE FROM graph_nodes WHERE user_id = $1 AND id = $2",
+            uid.as_str(),
+            nid.as_str(),
+        )
+        .map_err(|e| AppError::storage(e.to_string()))?;
+
+        Ok(existing)
+    }
+
+    /// Unrestricted edge creation between any two distinct nodes (including updating an existing
+    /// relation label if the user reconnects them with a new label).
+    pub async fn connect_nodes_unrestricted(
+        &self,
+        user_id: Uuid,
+        source_id: Uuid,
+        target_id: Uuid,
+        relation: &str,
+    ) -> AppResult<bool> {
+        if source_id == target_id {
+            return Ok(false);
+        }
+        let existing: Option<(String, String)> = db_query_fetch_optional!(
+            &self.pool,
+            "SELECT id, relation FROM graph_edges WHERE user_id = $1 AND ((source_id = $2 AND target_id = $3) OR (source_id = $3 AND target_id = $2)) LIMIT 1",
+            user_id.to_string(),
+            source_id.to_string(),
+            target_id.to_string(),
+        )
+        .map_err(|e| AppError::storage(e.to_string()))?;
+
+        if let Some((edge_id, old_rel)) = existing {
+            if old_rel.trim().eq_ignore_ascii_case(relation.trim()) {
+                return Ok(false);
+            }
+            db_query_execute!(
+                &self.pool,
+                "UPDATE graph_edges SET relation = $1 WHERE id = $2 AND user_id = $3",
+                relation,
+                edge_id,
+                user_id.to_string(),
+            )
+            .map_err(|e| AppError::storage(e.to_string()))?;
+            return Ok(true);
+        }
+
+        db_query_execute!(
+            &self.pool,
+            "INSERT INTO graph_edges (id, user_id, source_id, target_id, relation, kind, weight, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+            Uuid::new_v4().to_string(),
+            user_id.to_string(),
+            source_id.to_string(),
+            target_id.to_string(),
+            relation,
+            EdgeKind::Wikilink.as_str(),
+            1.0_f64,
+            Utc::now().to_rfc3339(),
+        )
+        .map_err(|e| AppError::storage(e.to_string()))?;
+        Ok(true)
+    }
+
     pub async fn backlinks(&self, user_id: Uuid, node_id: Uuid) -> AppResult<Vec<BacklinkInfo>> {
         let snapshot = self.load_snapshot(user_id).await?;
         let node_map: HashMap<Uuid, &GraphNode> =

@@ -1,10 +1,12 @@
 use dioxus::prelude::*;
 use neurovault_core::{
-    BackgroundJobStatus, BacklinkInfo, ClaimVerdict, CreateKnowledgeInput, EngineStatus,
-    FileAttachmentInfo, GraphConversionResult, KnowledgeGraphSnapshot, KnowledgeItem,
+    AssistantAttachmentInput, AssistantReply, AssistantTurnInput, BackgroundJobStatus,
+    BacklinkInfo, ClaimVerdict, CreateKnowledgeInput, EngineStatus, FileAttachmentInfo,
+    GraphConversionResult, GraphNode, KnowledgeGraphSnapshot, KnowledgeItem, NodeKind,
     ProviderConfigPublic, ProviderKind, ProviderTestResult, ReviewDecision,
-    SaveProviderConfigInput, ThemePreference, UpdateKnowledgeInput, UserProfile, UserStorageQuota,
-    VaultStats, VerificationClaim, VerificationRun,
+    SaveProviderConfigInput, SmartSearchMode, SmartWebCheckResult, ThemePreference,
+    UpdateKnowledgeInput, UserProfile, UserStorageQuota, VaultStats, VerificationClaim,
+    VerificationRun,
 };
 use uuid::Uuid;
 
@@ -75,6 +77,38 @@ pub async fn get_current_user() -> Result<Option<UserProfile>, ServerFnError> {
 pub async fn is_google_oauth_enabled() -> Result<bool, ServerFnError> {
     let state = helpers::app_state()?;
     Ok(state.config.google_oauth_configured())
+}
+
+#[server]
+pub async fn is_password_reset_enabled() -> Result<bool, ServerFnError> {
+    let state = helpers::app_state()?;
+    Ok(state.auth.email_reset_configured())
+}
+
+#[server]
+pub async fn request_password_reset_code(email: String) -> Result<String, ServerFnError> {
+    let state = helpers::app_state()?;
+    state
+        .auth
+        .request_password_reset(&email)
+        .await
+        .map_err(|e| ServerFnError::new(e.to_string()))
+}
+
+#[server]
+pub async fn confirm_password_reset_code(
+    email: String,
+    code: String,
+    new_password: String,
+) -> Result<UserProfile, ServerFnError> {
+    let state = helpers::app_state()?;
+    let res = state
+        .auth
+        .confirm_password_reset(&email, &code, &new_password)
+        .await
+        .map_err(|e| ServerFnError::new(e.to_string()))?;
+    helpers::attach_set_cookie(&res.cookie_header);
+    Ok(res.user)
 }
 
 #[server]
@@ -266,7 +300,7 @@ pub async fn capture_url_item(
         .await
         .map_err(|e| ServerFnError::new(e.to_string()))?;
 
-    let client = FirecrawlClient::new(base_url, api_key);
+    let client = FirecrawlClient::with_client(base_url, api_key, state.http.clone());
     let imported = import_url(&url, &client)
         .await
         .map_err(|e| ServerFnError::new(e.to_string()))?;
@@ -308,6 +342,13 @@ pub async fn import_file_payload(
 
     let state = helpers::app_state()?;
     let uid = helpers::active_vault_user_id().await?;
+
+    // Limit concurrent in-memory base64 decodes & PDF/DOCX parses to protect 512 MB RAM
+    let _upload_permit = state
+        .upload_semaphore
+        .acquire()
+        .await
+        .map_err(|_| ServerFnError::new("Upload processor temporarily unavailable"))?;
 
     let bytes = BASE64
         .decode(base64_data.trim())
@@ -509,6 +550,47 @@ pub async fn delete_graph_edge(edge_id: Uuid) -> Result<(), ServerFnError> {
 }
 
 #[server]
+pub async fn create_graph_node(
+    label: String,
+    kind: NodeKind,
+    tags: Vec<String>,
+    summary: Option<String>,
+) -> Result<GraphNode, ServerFnError> {
+    let state = helpers::app_state()?;
+    let uid = helpers::active_vault_user_id().await?;
+    state
+        .graph
+        .create_standalone_node(uid, &label, kind, &tags, summary.as_deref())
+        .await
+        .map_err(|e| ServerFnError::new(e.to_string()))
+}
+
+#[server]
+pub async fn delete_graph_node(
+    node_id: Uuid,
+    delete_backing_note: bool,
+) -> Result<bool, ServerFnError> {
+    let state = helpers::app_state()?;
+    let uid = helpers::active_vault_user_id().await?;
+    let deleted = state
+        .graph
+        .delete_node(uid, node_id)
+        .await
+        .map_err(|e| ServerFnError::new(e.to_string()))?;
+
+    if let Some(node) = deleted {
+        if delete_backing_note {
+            if let Some(item_id) = node.knowledge_item_id {
+                let _ = state.attachments.delete_for_item(uid, item_id).await;
+                let _ = state.knowledge.delete(uid, item_id).await;
+            }
+        }
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+#[server]
 pub async fn get_engine_status() -> Result<EngineStatus, ServerFnError> {
     let state = helpers::app_state()?;
     let uid = helpers::active_vault_user_id().await?;
@@ -517,6 +599,11 @@ pub async fn get_engine_status() -> Result<EngineStatus, ServerFnError> {
         .resolve_default_llm(uid)
         .await
         .map_err(|e| ServerFnError::new(e.to_string()))?;
+    let saved_configs = state
+        .providers
+        .list_public_configs(uid)
+        .await
+        .unwrap_or_default();
     let (fc_url, fc_key) = state
         .providers
         .resolve_firecrawl_credentials(uid)
@@ -526,17 +613,30 @@ pub async fn get_engine_status() -> Result<EngineStatus, ServerFnError> {
     let firecrawl_configured = !is_hosted || fc_key.is_some();
 
     Ok(match llm {
-        Some(provider) => EngineStatus {
-            llm_configured: true,
-            llm_provider: provider.provider_name().to_string(),
-            llm_model: provider.model_name().to_string(),
-            firecrawl_configured,
-            firecrawl_base_url: fc_url,
-        },
+        Some(provider) => {
+            let pname = provider.provider_name().to_string();
+            let is_local = pname.eq_ignore_ascii_case("ollama")
+                || saved_configs.iter().any(|c| {
+                    c.is_default
+                        && (c.kind == ProviderKind::Ollama
+                            || c.base_url.contains("localhost")
+                            || c.base_url.contains("127.0.0.1")
+                            || c.base_url.contains("host.docker.internal"))
+                });
+            EngineStatus {
+                llm_configured: true,
+                llm_provider: pname,
+                llm_model: provider.model_name().to_string(),
+                llm_is_local: is_local,
+                firecrawl_configured,
+                firecrawl_base_url: fc_url,
+            }
+        }
         None => EngineStatus {
             llm_configured: false,
-            llm_provider: "heuristic-local".to_string(),
-            llm_model: "extractive-v1".to_string(),
+            llm_provider: "direct-web".to_string(),
+            llm_model: "no-ai-smart-search".to_string(),
+            llm_is_local: true,
             firecrawl_configured,
             firecrawl_base_url: fc_url,
         },
@@ -560,32 +660,49 @@ pub async fn list_verification_runs() -> Result<Vec<VerificationRun>, ServerFnEr
 
 #[server]
 pub async fn run_item_verification(item_id: Uuid) -> Result<VerificationRun, ServerFnError> {
-    use neurovault_firecrawl::FirecrawlClient;
+    run_item_verification_with_mode(item_id, true).await
+}
+
+#[server]
+pub async fn run_item_verification_with_mode(
+    item_id: Uuid,
+    use_ai: bool,
+) -> Result<VerificationRun, ServerFnError> {
+    use neurovault_firecrawl::{FirecrawlClient, SmartWebSearchClient};
     use std::sync::Arc;
 
     let state = helpers::app_state()?;
     let uid = helpers::active_vault_user_id().await?;
-    state
-        .providers
-        .check_rate_limit(uid)
-        .map_err(|e| ServerFnError::new(e.to_string()))?;
+    if use_ai {
+        state
+            .providers
+            .check_rate_limit(uid)
+            .map_err(|e| ServerFnError::new(e.to_string()))?;
+    }
 
     let item = state
         .knowledge
         .get(uid, item_id)
         .await
         .map_err(|e| ServerFnError::new(e.to_string()))?;
-    let llm = state
-        .providers
-        .resolve_default_llm(uid)
-        .await
-        .map_err(|e| ServerFnError::new(e.to_string()))?;
+    let llm = if use_ai {
+        state
+            .providers
+            .resolve_default_llm(uid)
+            .await
+            .map_err(|e| ServerFnError::new(e.to_string()))?
+    } else {
+        None
+    };
     let (fc_url, fc_key) = state
         .providers
         .resolve_firecrawl_credentials(uid)
         .await
         .map_err(|e| ServerFnError::new(e.to_string()))?;
-    let web = Arc::new(FirecrawlClient::new(fc_url, fc_key));
+    let web = Arc::new(SmartWebSearchClient::with_client(
+        FirecrawlClient::with_client(fc_url, fc_key, state.http.clone()),
+        state.http.clone(),
+    ));
 
     state
         .verification
@@ -595,8 +712,51 @@ pub async fn run_item_verification(item_id: Uuid) -> Result<VerificationRun, Ser
 }
 
 #[server]
+pub async fn smart_web_check(
+    query: String,
+    mode: SmartSearchMode,
+) -> Result<SmartWebCheckResult, ServerFnError> {
+    use neurovault_firecrawl::{FirecrawlClient, SmartWebSearchClient};
+    use std::sync::Arc;
+
+    let state = helpers::app_state()?;
+    let uid = helpers::active_vault_user_id().await?;
+    if mode == SmartSearchMode::AiSynthesized {
+        state
+            .providers
+            .check_rate_limit(uid)
+            .map_err(|e| ServerFnError::new(e.to_string()))?;
+    }
+
+    let llm = if mode == SmartSearchMode::AiSynthesized {
+        state
+            .providers
+            .resolve_default_llm(uid)
+            .await
+            .map_err(|e| ServerFnError::new(e.to_string()))?
+    } else {
+        None
+    };
+    let (fc_url, fc_key) = state
+        .providers
+        .resolve_firecrawl_credentials(uid)
+        .await
+        .map_err(|e| ServerFnError::new(e.to_string()))?;
+    let web = Arc::new(SmartWebSearchClient::with_client(
+        FirecrawlClient::with_client(fc_url, fc_key, state.http.clone()),
+        state.http.clone(),
+    ));
+
+    state
+        .verification
+        .smart_web_check(&query, mode, llm, web)
+        .await
+        .map_err(|e| ServerFnError::new(e.to_string()))
+}
+
+#[server]
 pub async fn run_topic_verification(topic: String) -> Result<BackgroundJobStatus, ServerFnError> {
-    use neurovault_firecrawl::FirecrawlClient;
+    use neurovault_firecrawl::{FirecrawlClient, SmartWebSearchClient};
     use std::sync::Arc;
 
     let state = helpers::app_state()?;
@@ -642,7 +802,10 @@ pub async fn run_topic_verification(topic: String) -> Result<BackgroundJobStatus
             .resolve_firecrawl_credentials(uid)
             .await
             .unwrap_or_else(|_| (state_bg.config.firecrawl_base_url.clone(), None));
-        let web = Arc::new(FirecrawlClient::new(fc_url, fc_key));
+        let web = Arc::new(SmartWebSearchClient::with_client(
+            FirecrawlClient::with_client(fc_url, fc_key, state_bg.http.clone()),
+            state_bg.http.clone(),
+        ));
 
         let total = items.len();
         for (i, item) in items.into_iter().enumerate() {
@@ -760,4 +923,31 @@ pub async fn list_background_jobs() -> Result<Vec<BackgroundJobStatus>, ServerFn
         .list_recent(uid, 10)
         .await
         .map_err(|e| ServerFnError::new(e.to_string()))
+}
+
+// ---------------------------------------------------------------------------
+// Kon Assistant & Copilot Auto-Control
+// ---------------------------------------------------------------------------
+
+#[server]
+pub async fn assistant_chat(
+    prompt: String,
+    history: Vec<AssistantTurnInput>,
+    attachments: Vec<AssistantAttachmentInput>,
+    copilot_mode: bool,
+    force_verify: bool,
+) -> Result<AssistantReply, ServerFnError> {
+    let state = helpers::app_state()?;
+    let uid = helpers::active_vault_user_id().await?;
+    crate::server::assistant::run_assistant_chat(
+        &state,
+        uid,
+        &prompt,
+        history,
+        attachments,
+        copilot_mode,
+        force_verify,
+    )
+    .await
+    .map_err(|e| ServerFnError::new(e.to_string()))
 }

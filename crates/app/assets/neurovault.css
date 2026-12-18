@@ -1,5 +1,5 @@
-/* Kon Design System — Editorial Glassmorphism & Dual Themes */
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Kon v2 Design System — Editorial Glassmorphism, Yellow Neon Cyberpunk & Unslop Craft */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 :root,
 [data-theme="midnight"] {
@@ -69,6 +69,17 @@
 
   --nv-input-bg: rgba(7, 11, 22, 0.64);
   --nv-code-bg: rgba(15, 23, 42, 0.72);
+
+  /* Adaptive Chat & Assistant tokens (Midnight — matches cool slate blue theme) */
+  --nv-chat-surface: rgba(10, 15, 29, 0.84);
+  --nv-chat-header: rgba(12, 18, 34, 0.90);
+  --nv-chat-bubble-user: rgba(30, 44, 74, 0.82);
+  --nv-chat-bubble-border: rgba(91, 147, 255, 0.24);
+  --nv-chat-card: rgba(13, 20, 38, 0.76);
+  --nv-chat-composer: rgba(9, 14, 27, 0.86);
+  --nv-chat-send-bg: #d96b38;
+  --nv-chat-send-text: #ffffff;
+  --nv-chat-radius: 18px;
 }
 
 [data-theme="light"] {
@@ -138,6 +149,97 @@
 
   --nv-input-bg: rgba(255, 255, 255, 0.78);
   --nv-code-bg: rgba(241, 245, 249, 0.85);
+
+  /* Adaptive Chat & Assistant tokens (Light) */
+  --nv-chat-surface: rgba(255, 255, 255, 0.88);
+  --nv-chat-header: rgba(248, 250, 252, 0.94);
+  --nv-chat-bubble-user: rgba(37, 99, 235, 0.10);
+  --nv-chat-bubble-border: rgba(37, 99, 235, 0.24);
+  --nv-chat-card: rgba(248, 250, 252, 0.92);
+  --nv-chat-composer: rgba(255, 255, 255, 0.96);
+  --nv-chat-send-bg: #111827;
+  --nv-chat-send-text: #f8fafc;
+  --nv-chat-radius: 18px;
+}
+
+/* Yellow Neon Cyberpunk Theme — High-Contrast Carbon + Acid Yellow (#FCEE0A) */
+[data-theme="cyberpunk"] {
+  --nv-bg: #07080a;
+  --nv-bg-radial-a: rgba(252, 238, 10, 0.085);
+  --nv-bg-radial-b: rgba(0, 229, 255, 0.06);
+  --nv-bg-radial-c: rgba(255, 42, 95, 0.045);
+
+  --nv-glass: rgba(12, 14, 18, 0.72);
+  --nv-glass-strong: rgba(10, 12, 16, 0.88);
+  --nv-glass-subtle: rgba(17, 20, 26, 0.62);
+  --nv-glass-hover: rgba(24, 27, 34, 0.82);
+
+  --nv-border: rgba(252, 238, 10, 0.22);
+  --nv-border-strong: rgba(252, 238, 10, 0.44);
+  --nv-border-highlight: rgba(252, 238, 10, 0.14);
+
+  --nv-text: #f5f5ef;
+  --nv-text-secondary: #c7c9bf;
+  --nv-text-muted: #8b8f82;
+
+  --nv-accent: #fcee0a;
+  --nv-accent-soft: rgba(252, 238, 10, 0.14);
+  --nv-violet: #00e5ff;
+  --nv-violet-soft: rgba(0, 229, 255, 0.13);
+  --nv-ember: #f5b700;
+  --nv-ember-gold: #fcee0a;
+  --nv-ember-soft: rgba(245, 183, 0, 0.16);
+
+  --nv-btn-bg: rgba(252, 238, 10, 0.055);
+  --nv-btn-bg-hover: rgba(252, 238, 10, 0.13);
+  --nv-btn-border: rgba(252, 238, 10, 0.26);
+  --nv-btn-border-hover: rgba(252, 238, 10, 0.62);
+  --nv-btn-shadow: 0 1px 0 rgba(252, 238, 10, 0.08);
+
+  --nv-btn-primary-bg: #fcee0a;
+  --nv-btn-primary-bg-hover: #fff44f;
+  --nv-btn-primary-text: #07080a;
+  --nv-btn-primary-border: #fcee0a;
+
+  --nv-btn-ember-bg: #e0a800;
+  --nv-btn-ember-bg-hover: #f5b700;
+  --nv-btn-ember-border: rgba(252, 238, 10, 0.55);
+
+  --nv-seg-bg: rgba(252, 238, 10, 0.04);
+  --nv-seg-active-bg: rgba(252, 238, 10, 0.18);
+  --nv-seg-active-border: rgba(252, 238, 10, 0.52);
+  --nv-seg-active-shadow: none;
+
+  --nv-chip-active-bg: #fcee0a;
+  --nv-chip-active-border: #fcee0a;
+
+  --nv-nav-active-bg: rgba(252, 238, 10, 0.12);
+  --nv-nav-active-border: rgba(252, 238, 10, 0.42);
+
+  --nv-verified: #00f090;
+  --nv-verified-soft: rgba(0, 240, 144, 0.13);
+  --nv-disputed: #ff2a5f;
+  --nv-disputed-soft: rgba(255, 42, 95, 0.15);
+  --nv-unchecked: #94a3b8;
+  --nv-unchecked-soft: rgba(148, 163, 184, 0.14);
+
+  --nv-shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.52);
+  --nv-shadow-md: 0 12px 34px rgba(0, 0, 0, 0.66);
+  --nv-shadow-lg: 0 22px 58px rgba(0, 0, 0, 0.78);
+
+  --nv-input-bg: rgba(8, 10, 14, 0.86);
+  --nv-code-bg: rgba(16, 19, 24, 0.92);
+
+  /* Adaptive Chat & Assistant tokens (Yellow Neon Cyberpunk) */
+  --nv-chat-surface: rgba(9, 11, 15, 0.90);
+  --nv-chat-header: rgba(12, 14, 19, 0.95);
+  --nv-chat-bubble-user: rgba(252, 238, 10, 0.11);
+  --nv-chat-bubble-border: rgba(252, 238, 10, 0.48);
+  --nv-chat-card: rgba(13, 16, 22, 0.88);
+  --nv-chat-composer: rgba(8, 10, 14, 0.94);
+  --nv-chat-send-bg: #fcee0a;
+  --nv-chat-send-text: #07080a;
+  --nv-chat-radius: 8px;
 }
 
 *,
@@ -153,7 +255,7 @@ body {
   min-height: 100%;
   background-color: var(--nv-bg);
   color: var(--nv-text);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -236,6 +338,60 @@ body {
 
 [data-theme="light"] .nv-toast {
   background: rgba(255, 255, 255, 0.96);
+}
+
+[data-theme="cyberpunk"] .nv-toast {
+  background: rgba(9, 11, 15, 0.96);
+  border-color: rgba(252, 238, 10, 0.52);
+}
+
+/* Cyberpunk architectural geometry & subtle HUD precision (zero heavy glow slop) */
+[data-theme="cyberpunk"] .nv-root {
+  background:
+    linear-gradient(rgba(252, 238, 10, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(252, 238, 10, 0.025) 1px, transparent 1px),
+    radial-gradient(ellipse 68% 48% at 14% 10%, var(--nv-bg-radial-a), transparent 68%),
+    radial-gradient(ellipse 56% 44% at 86% 18%, var(--nv-bg-radial-b), transparent 66%),
+    var(--nv-bg);
+  background-size: 48px 48px, 48px 48px, auto, auto, auto;
+}
+
+[data-theme="cyberpunk"] .nv-glass,
+[data-theme="cyberpunk"] .nv-glass-strong,
+[data-theme="cyberpunk"] .nv-glass-subtle,
+[data-theme="cyberpunk"] .nv-navbar {
+  border-radius: 8px;
+}
+
+[data-theme="cyberpunk"] .nv-btn,
+[data-theme="cyberpunk"] .nv-input,
+[data-theme="cyberpunk"] .nv-textarea,
+[data-theme="cyberpunk"] .nv-select,
+[data-theme="cyberpunk"] .nv-seg,
+[data-theme="cyberpunk"] .nv-chip {
+  border-radius: 6px;
+}
+
+[data-theme="cyberpunk"] .nv-btn-ember {
+  color: #07080a;
+}
+
+[data-theme="cyberpunk"] .nv-chip-active {
+  color: #07080a;
+}
+
+[data-theme="cyberpunk"] h1,
+[data-theme="cyberpunk"] h2,
+[data-theme="cyberpunk"] h3,
+[data-theme="cyberpunk"] .nv-serif {
+  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+[data-theme="cyberpunk"] .nv-logo-crest {
+  border-color: #fcee0a;
+  box-shadow: 0 0 12px rgba(252, 238, 10, 0.25);
 }
 
 .nv-glass-subtle {
@@ -514,6 +670,11 @@ body {
   box-shadow: 0 0 0 3px var(--nv-accent-soft);
 }
 
+.nv-select option {
+  background-color: var(--nv-bg);
+  color: var(--nv-text);
+}
+
 .nv-textarea {
   resize: vertical;
   min-height: 180px;
@@ -632,10 +793,161 @@ body {
   text-decoration: underline;
 }
 
-/* Focus ring for keyboard accessibility */
+/* Focus ring for keyboard accessibility (hover/focus parity per unslop-anything) */
 :focus-visible {
   outline: 2px solid var(--nv-accent);
   outline-offset: 2px;
+}
+
+.nv-btn:focus-visible:not(:disabled) {
+  background: var(--nv-btn-bg-hover);
+  border-color: var(--nv-accent);
+}
+
+/* ===========================================================================
+   Kon Assistant — Theme-Adaptive Non-Slop Chat Shell
+   Adapts cleanly to Midnight (slate blue), Light (editorial), and Cyberpunk (acid yellow)
+   =========================================================================== */
+
+.nv-chat-shell {
+  background: var(--nv-chat-surface);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  border: 1px solid var(--nv-border-strong);
+  border-radius: var(--nv-chat-radius);
+  box-shadow: var(--nv-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.nv-chat-header {
+  background: var(--nv-chat-header);
+  border-bottom: 1px solid var(--nv-border);
+  padding: 13px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nv-chat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--nv-border);
+  background: var(--nv-glass-subtle);
+  font-size: 0.72rem;
+  color: var(--nv-text-secondary);
+  white-space: nowrap;
+}
+
+.nv-chat-user-bubble {
+  background: var(--nv-chat-bubble-user);
+  border: 1px solid var(--nv-chat-bubble-border);
+  border-radius: 14px;
+  padding: 11px 16px;
+  color: var(--nv-text);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  max-width: 78%;
+}
+
+[data-theme="cyberpunk"] .nv-chat-user-bubble {
+  border-radius: 6px;
+}
+
+.nv-chat-claim-card {
+  background: var(--nv-chat-card);
+  border: 1px solid var(--nv-border);
+  border-left-width: 3px;
+  border-radius: 12px;
+  padding: 12px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+[data-theme="cyberpunk"] .nv-chat-claim-card {
+  border-radius: 6px;
+}
+
+.nv-chat-claim-verified {
+  border-left-color: var(--nv-verified);
+}
+
+.nv-chat-claim-disputed {
+  border-left-color: var(--nv-disputed);
+}
+
+.nv-chat-claim-unverified {
+  border-left-color: var(--nv-unchecked);
+}
+
+.nv-chat-mini-graph {
+  background: var(--nv-chat-card);
+  border: 1px solid var(--nv-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+[data-theme="cyberpunk"] .nv-chat-mini-graph {
+  border-radius: 6px;
+}
+
+.nv-chat-composer {
+  background: var(--nv-chat-composer);
+  border: 1px solid var(--nv-border-strong);
+  border-radius: 14px;
+  padding: 12px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 140ms ease;
+}
+
+[data-theme="cyberpunk"] .nv-chat-composer {
+  border-radius: 6px;
+}
+
+.nv-chat-composer:focus-within {
+  border-color: var(--nv-accent);
+}
+
+.nv-chat-send-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: var(--nv-chat-send-bg);
+  color: var(--nv-chat-send-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 140ms ease, transform 90ms ease;
+}
+
+[data-theme="cyberpunk"] .nv-chat-send-btn {
+  border-radius: 5px;
+}
+
+.nv-chat-send-btn:hover:not(:disabled),
+.nv-chat-send-btn:focus-visible:not(:disabled) {
+  opacity: 0.9;
+}
+
+.nv-chat-send-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.nv-chat-send-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 /* Reduced motion */

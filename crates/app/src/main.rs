@@ -35,7 +35,7 @@ fn main() {
                 .merge(api)
                 .layer(tower_http::compression::CompressionLayer::new())
                 .layer(tower_http::limit::RequestBodyLimitLayer::new(
-                    16 * 1024 * 1024,
+                    10 * 1024 * 1024,
                 ))
                 .layer(tower_http::trace::TraceLayer::new_for_http());
             Ok(router)
@@ -112,7 +112,6 @@ fn App() -> Element {
         });
     });
 
-    let is_dark = ui.is_dark();
     let theme_attr = ui.theme_attr();
     let rm_val = *ui.reduced_motion.read();
 
@@ -125,7 +124,7 @@ fn App() -> Element {
         div {
             class: "nv-root",
             "data-theme": "{theme_attr}",
-            NeuralBackground { is_dark, reduced_motion: rm_val }
+            NeuralBackground { theme: theme_attr.to_string(), reduced_motion: rm_val }
             Router::<Route> {}
         }
     }

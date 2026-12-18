@@ -2767,6 +2767,7 @@ dependencies = [
  "neurovault-users",
  "neurovault-verification",
  "pulldown-cmark",
+ "reqwest",
  "serde",
  "serde_json",
  "tokio",
@@ -2790,7 +2791,9 @@ dependencies = [
  "neurovault-storage",
  "reqwest",
  "serde",
+ "serde_json",
  "sqlx",
+ "tokio",
  "tracing",
  "url",
  "uuid",
@@ -2823,6 +2826,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "tokio",
  "tracing",
 ]
 

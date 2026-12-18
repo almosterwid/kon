@@ -1,11 +1,12 @@
 use dioxus::prelude::*;
 
 #[component]
-pub fn NeuralBackground(is_dark: bool, reduced_motion: bool) -> Element {
+pub fn NeuralBackground(theme: String, reduced_motion: bool) -> Element {
     #[cfg(target_arch = "wasm32")]
     {
-        wasm_impl::use_neural_canvas(is_dark, reduced_motion);
+        wasm_impl::use_neural_canvas(theme.clone(), reduced_motion);
     }
+    let _ = &theme;
 
     rsx! {
         canvas {
@@ -42,14 +43,14 @@ mod wasm_impl {
         mouse_x: f64,
         mouse_y: f64,
         mouse_active: bool,
-        is_dark: bool,
+        theme: String,
         reduced_motion: bool,
         time: f64,
         raf_id: Option<i32>,
     }
 
     impl BgState {
-        fn new(width: f64, height: f64, dpr: f64, is_dark: bool, reduced_motion: bool) -> Self {
+        fn new(width: f64, height: f64, dpr: f64, theme: String, reduced_motion: bool) -> Self {
             let count = ((width * height) / 18_500.0).clamp(44.0, 96.0) as usize;
             let mut neurons = Vec::with_capacity(count);
             // Deterministic LCG for smooth repeatable dispersion without OS RNG in WASM
@@ -90,7 +91,7 @@ mod wasm_impl {
                 mouse_x: -9999.0,
                 mouse_y: -9999.0,
                 mouse_active: false,
-                is_dark,
+                theme,
                 reduced_motion,
                 time: 0.0,
                 raf_id: None,
@@ -178,25 +179,36 @@ mod wasm_impl {
                         0.0
                     };
 
-                    let alpha = if self.is_dark {
+                    let is_cyber = self.theme == "cyberpunk";
+                    let is_dark = self.theme != "light";
+
+                    let alpha = if is_cyber {
+                        (proximity * 0.34 + cursor_boost).min(0.74)
+                    } else if is_dark {
                         (proximity * 0.30 + cursor_boost).min(0.68)
                     } else {
                         (proximity * 0.24 + cursor_boost * 0.75).min(0.52)
                     };
 
-                    let stroke = if a.accent == 2 || b.accent == 2 {
-                        if self.is_dark {
+                    let stroke = if is_cyber {
+                        if a.accent == 1 || b.accent == 1 {
+                            format!("rgba(0, 229, 255, {alpha:.3})")
+                        } else {
+                            format!("rgba(252, 238, 10, {alpha:.3})")
+                        }
+                    } else if a.accent == 2 || b.accent == 2 {
+                        if is_dark {
                             format!("rgba(238, 118, 66, {alpha:.3})")
                         } else {
                             format!("rgba(217, 72, 38, {alpha:.3})")
                         }
                     } else if a.accent == 1 || b.accent == 1 {
-                        if self.is_dark {
+                        if is_dark {
                             format!("rgba(139, 124, 255, {alpha:.3})")
                         } else {
                             format!("rgba(109, 40, 217, {alpha:.3})")
                         }
-                    } else if self.is_dark {
+                    } else if is_dark {
                         format!("rgba(79, 139, 255, {alpha:.3})")
                     } else {
                         format!("rgba(37, 99, 235, {alpha:.3})")
@@ -214,9 +226,11 @@ mod wasm_impl {
                         let px = a.x + dx * t;
                         let py = a.y + dy * t;
                         let pulse_alpha = (proximity * 0.85).min(0.85);
-                        let pcolor = if a.accent == 2 {
+                        let pcolor = if is_cyber {
+                            format!("rgba(252, 238, 10, {pulse_alpha:.3})")
+                        } else if a.accent == 2 {
                             format!("rgba(244, 182, 89, {pulse_alpha:.3})")
-                        } else if self.is_dark {
+                        } else if is_dark {
                             format!("rgba(147, 197, 253, {pulse_alpha:.3})")
                         } else {
                             format!("rgba(37, 99, 235, {pulse_alpha:.3})")
@@ -230,19 +244,29 @@ mod wasm_impl {
             }
 
             // 2. Luminous neuron somas
+            let is_cyber = self.theme == "cyberpunk";
+            let is_dark = self.theme != "light";
             for n in &self.neurons {
                 let pulse = if self.reduced_motion {
                     0.5
                 } else {
                     0.5 + 0.5 * (self.time * 1.45 + n.phase).sin()
                 };
-                let (rgb, glow_a, core_a) = match (n.accent, self.is_dark) {
-                    (2, true) => ("240, 128, 68", 0.22 + pulse * 0.14, 0.78),
-                    (2, false) => ("217, 72, 38", 0.16 + pulse * 0.08, 0.62),
-                    (1, true) => ("139, 124, 255", 0.22 + pulse * 0.14, 0.78),
-                    (1, false) => ("109, 40, 217", 0.14 + pulse * 0.08, 0.58),
-                    (_, true) => ("79, 139, 255", 0.24 + pulse * 0.15, 0.82),
-                    (_, false) => ("37, 99, 235", 0.15 + pulse * 0.09, 0.60),
+                let (rgb, glow_a, core_a) = if is_cyber {
+                    match n.accent {
+                        1 => ("0, 229, 255", 0.22 + pulse * 0.14, 0.82),
+                        2 => ("255, 42, 95", 0.18 + pulse * 0.12, 0.74),
+                        _ => ("252, 238, 10", 0.24 + pulse * 0.16, 0.88),
+                    }
+                } else {
+                    match (n.accent, is_dark) {
+                        (2, true) => ("240, 128, 68", 0.22 + pulse * 0.14, 0.78),
+                        (2, false) => ("217, 72, 38", 0.16 + pulse * 0.08, 0.62),
+                        (1, true) => ("139, 124, 255", 0.22 + pulse * 0.14, 0.78),
+                        (1, false) => ("109, 40, 217", 0.14 + pulse * 0.08, 0.58),
+                        (_, true) => ("79, 139, 255", 0.24 + pulse * 0.15, 0.82),
+                        (_, false) => ("37, 99, 235", 0.15 + pulse * 0.09, 0.60),
+                    }
                 };
 
                 // Soft outer halo
@@ -266,14 +290,14 @@ mod wasm_impl {
         }
     }
 
-    pub fn use_neural_canvas(is_dark: bool, reduced_motion: bool) {
+    pub fn use_neural_canvas(theme: String, reduced_motion: bool) {
         let state_ref: Signal<Option<Rc<RefCell<BgState>>>> = use_signal(|| None);
 
         // Sync reactive theme/motion toggles immediately on every render
         if let Some(st) = state_ref.read().as_ref() {
             let mut s = st.borrow_mut();
-            let changed = s.is_dark != is_dark || s.reduced_motion != reduced_motion;
-            s.is_dark = is_dark;
+            let changed = s.theme != theme || s.reduced_motion != reduced_motion;
+            s.theme = theme.clone();
             s.reduced_motion = reduced_motion;
             if changed {
                 if let Some(win) = web_sys::window() {
@@ -335,7 +359,7 @@ mod wasm_impl {
                 w,
                 h,
                 dpr,
-                is_dark,
+                theme.clone(),
                 reduced_motion,
             )));
             state_ref_init.set(Some(state.clone()));

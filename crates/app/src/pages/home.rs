@@ -82,6 +82,9 @@ pub fn HomePage() -> Element {
                             Link { to: Route::Collection { edit: None }, class: "nv-btn px-5 py-2.5",
                                 "Explore Collection"
                             }
+                            Link { to: Route::Assistant {}, class: "nv-btn px-4 py-2.5",
+                                "Kon Assistant"
+                            }
                             Link { to: Route::Graph { node: None, q: None }, class: "nv-btn nv-btn-ghost px-4 py-2.5",
                                 "Full Graph →"
                             }
@@ -151,6 +154,7 @@ pub fn HomePage() -> Element {
                                 filter: GraphFilter::default(),
                                 color_mode: color_mode(),
                                 is_dark,
+                                is_cyberpunk: ui.is_cyberpunk(),
                                 reduced_motion: reduced,
                                 height_class: "h-[430px]".to_string(),
                                 fit_trigger: fit_tick(),

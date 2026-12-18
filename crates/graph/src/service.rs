@@ -80,7 +80,7 @@ impl GraphService {
         };
         let created = self
             .repo
-            .ensure_edge(user_id, source_id, target_id, rel, EdgeKind::Wikilink, 1.0)
+            .connect_nodes_unrestricted(user_id, source_id, target_id, rel)
             .await?;
         if created {
             self.bus.publish(DomainEvent::GraphUpdated {
@@ -90,6 +90,69 @@ impl GraphService {
             });
         }
         Ok(created)
+    }
+
+    pub async fn create_standalone_node(
+        &self,
+        user_id: Uuid,
+        label: &str,
+        kind: NodeKind,
+        tags: &[String],
+        summary: Option<&str>,
+    ) -> AppResult<neurovault_core::GraphNode> {
+        let clean_label = label.trim();
+        if clean_label.is_empty() {
+            return Err(neurovault_core::AppError::validation(
+                "Node label cannot be empty",
+            ));
+        }
+        let id = self
+            .repo
+            .upsert_node(
+                user_id,
+                Uuid::new_v4(),
+                None,
+                clean_label,
+                kind,
+                tags,
+                None,
+                VerificationStatus::Unchecked,
+                summary.map(str::trim).filter(|s| !s.is_empty()),
+            )
+            .await?;
+        self.bus.publish(DomainEvent::GraphUpdated {
+            user_id,
+            nodes_added: 1,
+            edges_added: 0,
+        });
+        self.repo
+            .find_node_by_id(user_id, id)
+            .await?
+            .ok_or_else(|| neurovault_core::AppError::internal("Created node could not be loaded"))
+    }
+
+    pub async fn delete_node(
+        &self,
+        user_id: Uuid,
+        node_id: Uuid,
+    ) -> AppResult<Option<neurovault_core::GraphNode>> {
+        let deleted = self.repo.delete_node(user_id, node_id).await?;
+        if deleted.is_some() {
+            self.bus.publish(DomainEvent::GraphUpdated {
+                user_id,
+                nodes_added: 0,
+                edges_added: 0,
+            });
+        }
+        Ok(deleted)
+    }
+
+    pub async fn find_node_by_label(
+        &self,
+        user_id: Uuid,
+        label: &str,
+    ) -> AppResult<Option<neurovault_core::GraphNode>> {
+        self.repo.find_node_by_label(user_id, label).await
     }
 
     pub async fn delete_edge(&self, user_id: Uuid, edge_id: Uuid) -> AppResult<()> {
@@ -445,5 +508,70 @@ fn extract_heuristic(item: &KnowledgeItem) -> ExtractedGraphPayload {
     ExtractedGraphPayload {
         concepts,
         relations,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::Utc;
+    use neurovault_storage::DbPool;
+
+    #[tokio::test]
+    async fn standalone_node_create_unrestricted_connect_and_delete() {
+        let pool = DbPool::connect("sqlite::memory:").await.expect("memory db");
+        pool.migrate().await.expect("migrations");
+
+        let user_id = Uuid::new_v4();
+        let now = Utc::now().to_rfc3339();
+        neurovault_storage::db_query_execute!(
+            &pool,
+            "INSERT INTO users (id, email, display_name, theme, reduced_motion, created_at, updated_at) VALUES ($1, $2, $3, 'cyberpunk', 0, $4, $5)",
+            user_id.to_string(),
+            "graph@test.local",
+            "Graph Tester",
+            &now,
+            &now,
+        )
+        .expect("insert user");
+
+        let svc = GraphService::new(GraphRepository::new(pool), EventBus::default());
+        let a = svc
+            .create_standalone_node(user_id, "Kaplan", NodeKind::Source, &["ai".into()], None)
+            .await
+            .expect("create a");
+        let b = svc
+            .create_standalone_node(
+                user_id,
+                "Scaling Laws",
+                NodeKind::Concept,
+                &["ai".into()],
+                Some("Power-law scaling"),
+            )
+            .await
+            .expect("create b");
+
+        // Unrestricted visual connect works between any two nodes
+        assert!(svc
+            .create_manual_edge(user_id, a.id, b.id, "supports")
+            .await
+            .expect("connect"));
+        // Updating relation label on existing edge succeeds
+        assert!(svc
+            .create_manual_edge(user_id, a.id, b.id, "extends")
+            .await
+            .expect("update relation"));
+
+        let snap = svc.get_snapshot(user_id).await.expect("snapshot");
+        assert_eq!(snap.nodes.len(), 2);
+        assert_eq!(snap.edges.len(), 1);
+        assert_eq!(snap.edges[0].relation, "extends");
+
+        // Deleting node removes the node and its incident edges cleanly
+        let deleted = svc.delete_node(user_id, a.id).await.expect("delete node");
+        assert!(deleted.is_some());
+        let after = svc.get_snapshot(user_id).await.expect("after snapshot");
+        assert_eq!(after.nodes.len(), 1);
+        assert_eq!(after.edges.len(), 0);
     }
 }

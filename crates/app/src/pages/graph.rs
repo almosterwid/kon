@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use dioxus::prelude::*;
-use neurovault_core::{BacklinkInfo, GraphNode, KnowledgeItem, VerificationStatus};
+use neurovault_core::{BacklinkInfo, GraphNode, KnowledgeItem, NodeKind, VerificationStatus};
 use neurovault_graph::{ColorMode, GraphFilter};
 use uuid::Uuid;
 
@@ -10,8 +10,8 @@ use crate::{
     components::{MarkdownPreview, StatusBadge},
     router::Route,
     server::api::{
-        create_graph_edge, delete_graph_edge, get_graph_snapshot, get_knowledge_item,
-        get_node_backlinks,
+        create_graph_edge, create_graph_node, delete_graph_edge, delete_graph_node,
+        get_graph_snapshot, get_knowledge_item, get_node_backlinks,
     },
     state::UiState,
 };
@@ -21,9 +21,13 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
     let mut ui = use_context::<UiState>();
     let nav = use_navigator();
     let is_dark = ui.is_dark();
+    let is_cyberpunk = ui.is_cyberpunk();
     let reduced = *ui.reduced_motion.read();
 
-    let mut graph_res = use_resource(move || async move { get_graph_snapshot().await });
+    let mut graph_res = use_resource(move || async move {
+        let _rev = *ui.vault_revision.read();
+        get_graph_snapshot().await
+    });
     let snapshot = graph_res
         .read()
         .as_ref()
@@ -53,10 +57,20 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
     let mut selected_item = use_signal(|| Option::<KnowledgeItem>::None);
     let mut backlinks = use_signal(Vec::<BacklinkInfo>::new);
 
-    // Manual edge editor state
+    // Manual edge editor & v2 visual connect + interactive node create/delete state
     let mut new_edge_target = use_signal(String::new);
     let mut new_edge_relation = use_signal(|| "relates to".to_string());
     let mut edge_busy = use_signal(|| false);
+
+    let mut connect_mode = use_signal(|| false);
+    let mut connect_relation = use_signal(|| "relates to".to_string());
+    let mut show_new_node = use_signal(|| false);
+    let mut new_node_label = use_signal(String::new);
+    let mut new_node_kind = use_signal(|| NodeKind::Concept);
+    let mut new_node_tags = use_signal(String::new);
+    let mut new_node_summary = use_signal(String::new);
+    let mut node_busy = use_signal(|| false);
+    let mut delete_confirm_id = use_signal(|| Option::<Uuid>::None);
 
     // Handle deep-link ?node=<uuid> or ?q=<label> once snapshot loads
     let mut applied_deeplink = use_signal(|| Option::<String>::None);
@@ -289,6 +303,21 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                         onclick: move |_| orphans_only.set(!orphans_only()),
                         "Orphans ({orphan_count})"
                     }
+
+                    button {
+                        r#type: "button",
+                        class: if show_new_node() { "nv-btn nv-btn-sm nv-btn-primary" } else { "nv-btn nv-btn-sm" },
+                        onclick: move |_| show_new_node.set(!show_new_node()),
+                        "+ Node"
+                    }
+
+                    button {
+                        r#type: "button",
+                        class: if connect_mode() { "nv-btn nv-btn-sm nv-btn-primary" } else { "nv-btn nv-btn-sm" },
+                        title: "Visually connect any two nodes (or hold Shift and drag between nodes anytime)",
+                        onclick: move |_| connect_mode.set(!connect_mode()),
+                        if connect_mode() { "Connecting ●" } else { "Connect Nodes" }
+                    }
                 }
 
                 // Right Controls: Color Mode + Global/Local + Zoom + Fit/Export
@@ -378,6 +407,140 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                 }
             }
 
+            // Interactive Connect Mode Strip (shown when Connect Mode is active)
+            if connect_mode() {
+                section { class: "nv-glass-strong px-4 py-2.5 flex flex-wrap items-center justify-between gap-3",
+                    div { class: "flex flex-wrap items-center gap-2 text-xs",
+                        span { class: "nv-dot", style: "background: var(--nv-accent);" }
+                        span { class: "font-medium", "Visual Connect Mode:" }
+                        span { style: "color: var(--nv-text-secondary);",
+                            "Click or drag from any node to any other node (no restrictions). Press Esc to cancel."
+                        }
+                    }
+                    div { class: "flex flex-wrap items-center gap-1.5",
+                        for rel_opt in ["relates to", "supports", "contradicts", "extends", "cites"] {
+                            {
+                                let active_rel = connect_relation().eq_ignore_ascii_case(rel_opt);
+                                rsx! {
+                                    button {
+                                        key: "{rel_opt}",
+                                        r#type: "button",
+                                        class: if active_rel { "nv-chip nv-chip-active nv-mono text-[0.7rem]" } else { "nv-chip nv-mono text-[0.7rem]" },
+                                        onclick: move |_| connect_relation.set(rel_opt.to_string()),
+                                        "{rel_opt}"
+                                    }
+                                }
+                            }
+                        }
+                        input {
+                            class: "nv-input text-xs py-1 max-w-[140px]",
+                            placeholder: "Custom label…",
+                            value: "{connect_relation}",
+                            oninput: move |e| connect_relation.set(e.value()),
+                        }
+                        button {
+                            r#type: "button",
+                            class: "nv-btn nv-btn-sm nv-btn-ghost",
+                            onclick: move |_| connect_mode.set(false),
+                            "Done"
+                        }
+                    }
+                }
+            }
+
+            // Quick Standalone Node Creator Strip
+            if show_new_node() {
+                form {
+                    class: "nv-glass-strong px-4 py-3 flex flex-wrap items-end gap-2.5",
+                    onsubmit: move |evt| {
+                        evt.prevent_default();
+                        let label = new_node_label().trim().to_string();
+                        if label.is_empty() || node_busy() {
+                            return;
+                        }
+                        let kind = new_node_kind();
+                        let tags: Vec<String> = new_node_tags()
+                            .split(',')
+                            .map(|s| s.trim().to_string())
+                            .filter(|s| !s.is_empty())
+                            .collect();
+                        let summary = Some(new_node_summary().trim().to_string())
+                            .filter(|s| !s.is_empty());
+                        node_busy.set(true);
+                        spawn(async move {
+                            match create_graph_node(label.clone(), kind, tags, summary).await {
+                                Ok(created) => {
+                                    let cid = created.id;
+                                    new_node_label.set(String::new());
+                                    new_node_tags.set(String::new());
+                                    new_node_summary.set(String::new());
+                                    show_new_node.set(false);
+                                    selected_node.set(Some(created));
+                                    graph_res.restart();
+                                    let next_tick = focus_req().0 + 1;
+                                    focus_req.set((next_tick, Some(cid)));
+                                    ui.notify(format!("Created node \"{label}\""));
+                                }
+                                Err(e) => ui.notify_error(e.to_string()),
+                            }
+                            node_busy.set(false);
+                        });
+                    },
+                    label { class: "flex flex-col gap-1 text-xs flex-1 min-w-[180px]",
+                        span { style: "color: var(--nv-text-muted);", "Node Label" }
+                        input {
+                            class: "nv-input text-xs py-1.5",
+                            required: true,
+                            placeholder: "e.g. Transformer Scaling Laws",
+                            value: "{new_node_label}",
+                            oninput: move |e| new_node_label.set(e.value()),
+                        }
+                    }
+                    label { class: "flex flex-col gap-1 text-xs w-[125px]",
+                        span { style: "color: var(--nv-text-muted);", "Kind" }
+                        select {
+                            class: "nv-select text-xs py-1.5",
+                            onchange: move |e| new_node_kind.set(NodeKind::from_str_lossy(&e.value())),
+                            option { value: "concept", selected: new_node_kind() == NodeKind::Concept, "Concept ◆" }
+                            option { value: "note", selected: new_node_kind() == NodeKind::Note, "Note ●" }
+                            option { value: "source", selected: new_node_kind() == NodeKind::Source, "Source ■" }
+                        }
+                    }
+                    label { class: "flex flex-col gap-1 text-xs w-[170px]",
+                        span { style: "color: var(--nv-text-muted);", "Tags (optional)" }
+                        input {
+                            class: "nv-input nv-mono text-xs py-1.5",
+                            placeholder: "ai, scaling",
+                            value: "{new_node_tags}",
+                            oninput: move |e| new_node_tags.set(e.value()),
+                        }
+                    }
+                    label { class: "flex flex-col gap-1 text-xs flex-1 min-w-[180px]",
+                        span { style: "color: var(--nv-text-muted);", "Summary (optional)" }
+                        input {
+                            class: "nv-input text-xs py-1.5",
+                            placeholder: "Short description…",
+                            value: "{new_node_summary}",
+                            oninput: move |e| new_node_summary.set(e.value()),
+                        }
+                    }
+                    div { class: "flex items-center gap-1.5",
+                        button {
+                            r#type: "submit",
+                            class: "nv-btn nv-btn-sm nv-btn-primary",
+                            disabled: node_busy(),
+                            if node_busy() { "Adding…" } else { "Create Node" }
+                        }
+                        button {
+                            r#type: "button",
+                            class: "nv-btn nv-btn-sm nv-btn-ghost",
+                            onclick: move |_| show_new_node.set(false),
+                            "Cancel"
+                        }
+                    }
+                }
+            }
+
             // Full-Screen Graph Canvas + Docked Note & Backlinks Inspector
             div { class: "relative flex-1 grid grid-cols-1 md:grid-cols-12 gap-3 min-h-[74vh]",
                 div {
@@ -406,14 +569,19 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                             filter,
                             color_mode: color_mode(),
                             is_dark,
+                            is_cyberpunk,
                             reduced_motion: reduced,
                             height_class: "h-[74vh]".to_string(),
                             fit_trigger: fit_trigger(),
                             reheat_trigger: reheat_trigger(),
+                            connect_mode: connect_mode(),
                             zoom_req: zoom_req(),
                             focus_req: focus_req(),
                             pin_req: pin_req(),
-                            on_select: move |n| selected_node.set(n),
+                            on_select: move |n| {
+                                delete_confirm_id.set(None);
+                                selected_node.set(n);
+                            },
                             on_hover: Some(EventHandler::new(move |n| hovered_node.set(n))),
                             on_double_click: Some(EventHandler::new(move |n: GraphNode| {
                                 if let Some(item_id) = n.knowledge_item_id {
@@ -423,6 +591,47 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                 }
                             })),
                             on_zoom_change: Some(EventHandler::new(move |pct| zoom_pct.set(pct))),
+                            on_connect: Some(EventHandler::new(move |(src, dst): (GraphNode, GraphNode)| {
+                                let rel = connect_relation();
+                                let src_label = src.label.clone();
+                                let dst_label = dst.label.clone();
+                                spawn(async move {
+                                    match create_graph_edge(src.id, dst.id, rel.clone()).await {
+                                        Ok(created) => {
+                                            graph_res.restart();
+                                            if let Some(cur) = selected_node.read().as_ref() {
+                                                if cur.id == src.id || cur.id == dst.id {
+                                                    if let Ok(bl) = get_node_backlinks(cur.id).await {
+                                                        backlinks.set(bl);
+                                                    }
+                                                }
+                                            }
+                                            ui.notify(if created {
+                                                format!("Connected \"{src_label}\" → \"{dst_label}\" ({rel})")
+                                            } else {
+                                                format!("\"{src_label}\" and \"{dst_label}\" already share that link")
+                                            });
+                                        }
+                                        Err(e) => ui.notify_error(e.to_string()),
+                                    }
+                                });
+                            })),
+                            on_delete_key: Some(EventHandler::new(move |target: GraphNode| {
+                                let nid = target.id;
+                                let label = target.label.clone();
+                                spawn(async move {
+                                    match delete_graph_node(nid, false).await {
+                                        Ok(true) => {
+                                            selected_node.set(None);
+                                            delete_confirm_id.set(None);
+                                            graph_res.restart();
+                                            ui.notify(format!("Deleted node \"{label}\" from graph"));
+                                        }
+                                        Ok(false) => {}
+                                        Err(e) => ui.notify_error(e.to_string()),
+                                    }
+                                });
+                            })),
                         }
                     }
 
@@ -433,7 +642,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                         } else {
                             span { "{snapshot.nodes.len()} nodes · {snapshot.edges.len()} edges" }
                         }
-                        span { class: "opacity-65", "● Note   ◆ Concept   ■ Source   ·   Double-click to edit" }
+                        span { class: "opacity-65", "● Note   ◆ Concept   ■ Source   ·   Shift+Drag to connect   ·   Del to remove" }
                     }
 
                     // Hover Peek Card (bottom-right)
@@ -527,6 +736,74 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                             },
                                             class: "nv-btn nv-btn-sm nv-btn-primary",
                                             "Fact-Check"
+                                        }
+                                    }
+                                    if delete_confirm_id() == Some(node_id) {
+                                        {
+                                            let label_del = node.label.clone();
+                                            let has_backing = node.knowledge_item_id.is_some();
+                                            rsx! {
+                                                button {
+                                                    r#type: "button",
+                                                    class: "nv-btn nv-btn-sm nv-btn-ember",
+                                                    onclick: move |_| {
+                                                        let lbl = label_del.clone();
+                                                        spawn(async move {
+                                                            match delete_graph_node(node_id, false).await {
+                                                                Ok(_) => {
+                                                                    selected_node.set(None);
+                                                                    delete_confirm_id.set(None);
+                                                                    graph_res.restart();
+                                                                    ui.notify(format!("Removed \"{lbl}\" from graph"));
+                                                                }
+                                                                Err(e) => ui.notify_error(e.to_string()),
+                                                            }
+                                                        });
+                                                    },
+                                                    if has_backing { "Remove Node Only" } else { "Confirm Delete" }
+                                                }
+                                                if has_backing {
+                                                    {
+                                                        let label_both = node.label.clone();
+                                                        rsx! {
+                                                            button {
+                                                                r#type: "button",
+                                                                class: "nv-btn nv-btn-sm nv-btn-ember",
+                                                                onclick: move |_| {
+                                                                    let lbl = label_both.clone();
+                                                                    spawn(async move {
+                                                                        match delete_graph_node(node_id, true).await {
+                                                                            Ok(_) => {
+                                                                                selected_node.set(None);
+                                                                                delete_confirm_id.set(None);
+                                                                                ui.bump_vault();
+                                                                                graph_res.restart();
+                                                                                ui.notify(format!("Deleted \"{lbl}\" and its note"));
+                                                                            }
+                                                                            Err(e) => ui.notify_error(e.to_string()),
+                                                                        }
+                                                                    });
+                                                                },
+                                                                "Delete Node + Note"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                button {
+                                                    r#type: "button",
+                                                    class: "nv-btn nv-btn-sm nv-btn-ghost",
+                                                    onclick: move |_| delete_confirm_id.set(None),
+                                                    "Cancel"
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        button {
+                                            r#type: "button",
+                                            class: "nv-btn nv-btn-sm nv-btn-ghost",
+                                            style: "color: var(--nv-disputed);",
+                                            onclick: move |_| delete_confirm_id.set(Some(node_id)),
+                                            "Delete Node"
                                         }
                                     }
                                 }

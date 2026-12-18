@@ -45,13 +45,22 @@ impl S3ObjectStorage {
     /// Builds an S3 client from `AppConfig` when `S3_ENDPOINT`, `S3_BUCKET`,
     /// `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` are all set.
     pub fn from_config(cfg: &AppConfig) -> AppResult<Option<Self>> {
+        let client = Client::builder()
+            .timeout(Duration::from_secs(60))
+            .build()
+            .map_err(|e| AppError::internal(format!("Failed to build S3 HTTP client: {e}")))?;
+        Self::from_config_with_client(cfg, client)
+    }
+
+    pub fn from_config_with_client(cfg: &AppConfig, client: Client) -> AppResult<Option<Self>> {
         if !cfg.s3_configured() {
             return Ok(None);
         }
         let bucket = cfg.s3_bucket.clone().unwrap_or_default();
         let access_key_id = cfg.s3_access_key_id.clone().unwrap_or_default();
         let secret_access_key = cfg.s3_secret_access_key.clone().unwrap_or_default();
-        let storage = Self::new(
+        let storage = Self::with_client(
+            client,
             cfg.s3_endpoint.clone(),
             bucket,
             cfg.s3_region.clone(),
@@ -70,15 +79,34 @@ impl S3ObjectStorage {
         secret_access_key: String,
         provider_label: String,
     ) -> AppResult<Self> {
-        let trimmed_endpoint = endpoint.trim().trim_end_matches('/').to_string();
-        let parsed = Url::parse(&trimmed_endpoint)
-            .map_err(|e| AppError::validation(format!("Invalid S3_ENDPOINT URL: {e}")))?;
-        let host = host_header_for_url(&parsed)?;
-
         let client = Client::builder()
             .timeout(Duration::from_secs(60))
             .build()
             .map_err(|e| AppError::internal(format!("Failed to build S3 HTTP client: {e}")))?;
+        Self::with_client(
+            client,
+            endpoint,
+            bucket,
+            region,
+            access_key_id,
+            secret_access_key,
+            provider_label,
+        )
+    }
+
+    pub fn with_client(
+        client: Client,
+        endpoint: String,
+        bucket: String,
+        region: String,
+        access_key_id: String,
+        secret_access_key: String,
+        provider_label: String,
+    ) -> AppResult<Self> {
+        let trimmed_endpoint = endpoint.trim().trim_end_matches('/').to_string();
+        let parsed = Url::parse(&trimmed_endpoint)
+            .map_err(|e| AppError::validation(format!("Invalid S3_ENDPOINT URL: {e}")))?;
+        let host = host_header_for_url(&parsed)?;
 
         Ok(Self {
             client,

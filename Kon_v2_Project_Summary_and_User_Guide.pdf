@@ -1,0 +1,513 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 6 /Kids [ 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 17 0 R ] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+6 0 obj
+<< /Length 4814 >>
+stream
+0.040 0.060 0.110 rg 52.0 598.0 508.0 152.0 re f
+0.990 0.930 0.040 rg 52.0 598.0 508.0 4.0 re f
+BT 0.990 0.930 0.040 rg /F3 8.5 Tf 76.0 718.0 Td (KON v2  |  LIVING KNOWLEDGE GRAPH & VERIFICATION PLATFORM) Tj ET
+BT 0.960 0.970 0.990 rg /F2 24.0 Tf 76.0 682.0 Td (Project Summary & User Guide) Tj ET
+BT 0.740 0.800 0.900 rg /F1 10.5 Tf 76.0 656.0 Td (100% Rust Full-Stack Web App  |  Dioxus 0.7 \(SSR + WASM\)  |  Axum  |  SQLx) Tj ET
+BT 0.560 0.650 0.780 rg /F3 8.5 Tf 76.0 622.0 Td (Live Deployment: https://konsumi.loc.cc    |    Release: v2.0    |    December 2026) Tj ET
+BT 0.150 0.390 0.920 rg /F3 8.5 Tf 52.0 564.0 Td (PART I  |  PROJECT SUMMARY) Tj ET
+BT 0.060 0.090 0.160 rg /F2 14.5 Tf 52.0 548.0 Td (1. Executive Overview) Tj ET
+0.84 0.87 0.92 RG 0.8 w
+52.0 541.0 m 560.0 541.0 l S
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 526.0 Td (Kon v2 is a production-grade, 100% Rust full-stack knowledge collector, Obsidian-style) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 512.0 Td (interactive knowledge graph, claim-level fact-checking workbench, and theme-adaptive AI) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 498.0 Td (Copilot built with Dioxus 0.7 \(SSR + WebAssembly hydration\), Axum, Tokio, SQLx, and) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 484.0 Td (Tailwind CSS.) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 465.0 Td (Designed for students, researchers, engineers, and teachers, Kon transforms raw notes,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 451.0 Td (clipped URLs, and uploaded documents into an interconnected graph while auditing factual) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 437.0 Td (assertions against live primary web sources -- both WITHOUT AI \(zero tokens\) and WITH AI) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 423.0 Td (synthesis.) Tj ET
+BT 0.120 0.170 0.270 rg /F2 11.0 Tf 52.0 400.0 Td (What's New in Kon v2) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 385.0 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 385.0 Td (Unrestricted Visual Node Connecting: Toggle 'Connect Nodes' or hold Shift + Drag) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 371.2 Td (from any node to any other node on the canvas with a live dashed preview wire,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 357.4 Td (custom relation chips, and instant persistence.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 341.1 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 341.1 Td (Interactive Node Creation & Deletion: Add standalone Note, Concept, or Source nodes) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 327.3 Td (directly from the Graph toolbar \(+ Node\) and remove nodes interactively via the) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 313.5 Td (Inspector \('Delete Node'\) or pressing Delete/Backspace.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 297.2 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 297.2 Td (Smart Web Search \(Without AI & With AI\): Check any claim or note against live) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 283.4 Td (Wikipedia, Crossref scholarly works, DuckDuckGo Instant Answers, and Firecrawl --) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 269.6 Td (either Without AI \(0 tokens\) or With AI model synthesis.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 253.3 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 253.3 Td (Kon Assistant & Copilot Auto-Control: Theme-adaptive, non-slop chat shell) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 239.5 Td (\(/assistant\) governed by unslop-anything design rules. Answers vault and website) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 225.7 Td (questions, runs in-chat Claim Audits with clickable Local Neighborhood mini-graphs,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 211.9 Td (accepts local files \(<= 3 MB\) or any vault note, and can autonomously) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 198.1 Td (create/connect/delete nodes, switch themes, or navigate when Copilot Auto-Control) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 184.3 Td (is toggled ON.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 168.0 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 168.0 Td (Yellow Neon Cyberpunk Theme: High-contrast carbon obsidian \(#07080A\) paired with) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 154.2 Td (acid yellow \(#FCEE0A\) and ice cyan \(#00E5FF\), angular architectural radii, matching) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 140.4 Td (neural canvas pulses, and adaptive chat styling alongside Midnight and Light) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 126.6 Td (themes.) Tj ET
+0.88 0.90 0.94 RG 0.6 w
+52.0 42 m 560.0 42 l S
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 52.0 29 Td (Kon v2  --  Epistemic Knowledge Graph, Smart Web Verification & Copilot) Tj ET
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 502.0 29 Td (Page 1 of 6) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 7804 >>
+stream
+0.88 0.90 0.94 RG 0.6 w
+52.0 758 m 560.0 758 l S
+BT 0.420 0.470 0.560 rg /F3 7.5 Tf 52.0 765.0 Td (KON v2  |  PROJECT SUMMARY & USER GUIDE) Tj ET
+BT 0.420 0.470 0.560 rg /F3 7.5 Tf 472.0 765.0 Td (konsumi.loc.cc) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 738.0 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 738.0 Td (S3-Compatible Object Storage \(IDrive e2 / Backblaze B2 / Cloudflare R2\): Pure-Rust) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 724.2 Td (AWS SigV4 client archiving heavy binaries \(.pdf, .docx, .zip\) with SHA-256) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 710.4 Td (deduplication, per-user quotas \(5 MB/file, 50 MB/user, 25 files\), reference-counted) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 696.6 Td (deletion, and direct presigned downloads bypassing server RAM.) Tj ET
+BT 0.150 0.390 0.920 rg /F3 8.5 Tf 52.0 672.3 Td (ARCHITECTURE) Tj ET
+BT 0.060 0.090 0.160 rg /F2 14.5 Tf 52.0 656.3 Td (2. Modular Monolith & Live Infrastructure) Tj ET
+0.84 0.87 0.92 RG 0.8 w
+52.0 649.3 m 560.0 649.3 l S
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 634.3 Td (Kon compiles into a single deployable Rust binary organized as an 11-crate Cargo) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 620.3 Td (workspace. Each domain module owns its repository, service layer, and public types,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 606.3 Td (communicating through typed traits and an internal tokio::sync::broadcast event bus.) Tj ET
+0.080 0.120 0.200 rg 52.0 574.3 508.0 19.0 re f
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 59.0 580.3 Td (Crate) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 199.0 580.3 Td (Responsibility) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 542.7 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 561.8 Td (neurovault-core) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 561.8 Td (Shared domain models, ThemePreference \(Midnight/Cyberpunk/Light\),) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 550.0 Td (typed AppError, AppConfig, ChaCha20-Poly1305 encryption, EventBus.) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 499.3 508.0 43.4 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 530.2 Td (neurovault-storage) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 530.2 Td (SQLx dual-backend pool \(SQLite dev / PostgreSQL prod\), migrations,) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 518.4 Td (demo seeder, background jobs, SigV4 S3ObjectStorage &) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 506.6 Td (AttachmentService.) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 467.7 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 486.8 Td (neurovault-auth & users) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 486.8 Td (Argon2id password hashing, HttpOnly cookie sessions, Google OAuth2) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 475.0 Td (sign-in, user profile & theme preferences.) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 436.1 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 455.2 Td (neurovault-knowledge) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 455.2 Td (Notes, clipped links, Markdown/wikilink storage, tag search, vault) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 443.4 Td (stats, and orphan node cleanup.) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 392.7 508.0 43.4 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 423.6 Td (neurovault-graph) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 423.6 Td (Barnes-Hut Quadtree O\(N log N\) force engine \(WASM\), spatial hash grid) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 411.8 Td (hit-testing, unrestricted visual connect, standalone node create &) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 400.0 Td (delete.) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 361.1 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 380.2 Td (neurovault-firecrawl) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 380.2 Td (Firecrawl REST client plus SmartWebSearchClient combining Firecrawl) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 368.4 Td (with zero-key Wikipedia, DuckDuckGo, and Crossref APIs.) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 317.7 508.0 43.4 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 348.6 Td (neurovault-verification) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 348.6 Td (4-stage claim verification pipeline + Smart Web Search \(DirectWeb) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 336.8 Td (no-AI and AiSynthesized modes\), staleness/drift tracking, claim) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 325.0 Td (reviews.) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 286.1 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 305.2 Td (neurovault-ai-providers) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 305.2 Td (Pluggable LlmProvider trait for Google Gemini, local Ollama, and) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 293.4 Td (OpenAI-compatible servers with per-user rate limiting.) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 254.5 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 273.6 Td (neurovault-import-export) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 273.6 Td (Import \(.md, Obsidian .zip, .txt, .pdf, .docx, .html, .csv, .json,) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 261.8 Td (URLs\) and Export \(Obsidian ZIP, JSON, CSV, PDF, SVG, PNG\).) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 222.9 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 242.0 Td (neurovault-app) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 242.0 Td (Dioxus 0.7 fullstack UI, Axum API routes, web-sys neural & graph) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 199.0 230.2 Td (canvases, Kon Assistant & Copilot Auto-Control engine.) Tj ET
+BT 0.120 0.170 0.270 rg /F2 11.0 Tf 52.0 204.9 Td (Production Cloud Stack \(Zero-Cost Architecture\)) Tj ET
+0.080 0.120 0.200 rg 52.0 176.9 508.0 19.0 re f
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 59.0 182.9 Td (Layer) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 154.0 182.9 Td (Service) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 299.0 182.9 Td (Purpose & Limits) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 145.3 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 164.4 Td (Web Hosting) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 154.0 164.4 Td (Render Free \(Docker\)) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 164.4 Td (Pulls ghcr.io/almosterwid/kon:latest; custom) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 152.6 Td (domain https://konsumi.loc.cc via Yunamo DNS.) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 101.9 508.0 43.4 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 132.8 Td (Database) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 154.0 132.8 Td (Neon PostgreSQL) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 132.8 Td (512 MB free serverless Postgres \(Singapore\);) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 121.0 Td (stores text notes, users, graph, and file) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 109.2 Td (metadata.) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 58.5 508.0 43.4 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 89.4 Td (Object Storage) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 154.0 89.4 Td (IDrive e2 / Backblaze B2) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 89.4 Td (10 GB free S3-compatible bucket \(Singapore\) for) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 77.6 Td (.pdf/.docx/.zip originals with SHA-256) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 65.8 Td (deduplication.) Tj ET
+0.88 0.90 0.94 RG 0.6 w
+52.0 42 m 560.0 42 l S
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 52.0 29 Td (Kon v2  --  Epistemic Knowledge Graph, Smart Web Verification & Copilot) Tj ET
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 502.0 29 Td (Page 2 of 6) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Length 6633 >>
+stream
+0.88 0.90 0.94 RG 0.6 w
+52.0 758 m 560.0 758 l S
+BT 0.420 0.470 0.560 rg /F3 7.5 Tf 52.0 765.0 Td (KON v2  |  PROJECT SUMMARY & USER GUIDE) Tj ET
+BT 0.420 0.470 0.560 rg /F3 7.5 Tf 472.0 765.0 Td (konsumi.loc.cc) Tj ET
+0.080 0.120 0.200 rg 52.0 725.0 508.0 19.0 re f
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 59.0 731.0 Td (Layer) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 154.0 731.0 Td (Service) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 299.0 731.0 Td (Purpose & Limits) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 693.4 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 712.5 Td (Authentication) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 154.0 712.5 Td (Argon2id + Google OAuth2) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 712.5 Td (Free email/password accounts plus Google Sign-In) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 700.7 Td (callback at /api/auth/google/callback.) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 661.8 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 680.9 Td (CI / CD) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 154.0 680.9 Td (GitHub Actions + GHCR) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 680.9 Td (Auto-builds multi-stage Rust/Dioxus Docker image) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 299.0 669.1 Td (on every push to main.) Tj ET
+BT 0.150 0.390 0.920 rg /F3 8.5 Tf 52.0 639.8 Td (PART II  |  USER GUIDE) Tj ET
+BT 0.060 0.090 0.160 rg /F2 14.5 Tf 52.0 623.8 Td (3. Getting Started & Managing Your Vault) Tj ET
+0.84 0.87 0.92 RG 0.8 w
+52.0 616.8 m 560.0 616.8 l S
+BT 0.120 0.170 0.270 rg /F2 11.0 Tf 52.0 597.8 Td (3.1 Signing In & Switching Themes) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 582.8 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 582.8 Td (Account Access: Visit https://konsumi.loc.cc/auth to sign up with Email + Password) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 569.0 Td (or click 'Continue with Google'. Visitors can also explore the seeded demo research) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 555.2 Td (vault immediately.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 538.9 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 538.9 Td (Themes \(Midnight, Yellow Neon Cyberpunk, Light\): Click the theme pill in the top) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 525.1 Td (navbar to cycle Midnight -> Yellow Cyberpunk -> Light, or choose any theme) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 511.3 Td (\(including System\) in Settings \(/settings\). Every page, the animated neural) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 497.5 Td (background, and Kon Assistant adapt automatically.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 481.2 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 481.2 Td (Reduced Motion: Click 'Motion / Still' in the navbar to calm background neuron) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 467.4 Td (animations at any time.) Tj ET
+BT 0.120 0.170 0.270 rg /F2 11.0 Tf 52.0 447.1 Td (3.2 Knowledge Collection \(/collection\)) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 432.1 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 432.1 Td (Create & Link Notes: Click '+ New Note' to open the split Markdown editor with live) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 418.3 Td (preview. Type '[[' to trigger live wikilink autocomplete and connect notes) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 404.5 Td (automatically.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 388.2 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 388.2 Td (Quick Capture & Clip URLs: Paste any URL into the Quick Capture bar \(or 'Clip URL'\)) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 374.4 Td (to extract clean Markdown via Firecrawl, or type a quick thought and press Enter.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 358.1 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 358.1 Td (Drag-and-Drop File Import: Drop .md, Obsidian .zip, .txt, .pdf, .docx, .html, .csv,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 344.3 Td (or .json files anywhere on the Collection page. When S3/IDrive e2 is configured,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 330.5 Td (original .pdf/.docx/.zip binaries are archived with a 'Download Original' link) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 316.7 Td (\(default quota: 5 MB/file, 50 MB/user, 25 files\).) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 300.4 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 300.4 Td (Convert to Graph & Export: Click 'Convert to graph' on any card to extract concepts) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 286.6 Td (and relationships. Use the 'Export' menu for Obsidian ZIP, JSON, CSV, PDF, SVG, or) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 272.8 Td (PNG.) Tj ET
+BT 0.150 0.390 0.920 rg /F3 8.5 Tf 52.0 248.5 Td (INTERACTIVE GRAPH) Tj ET
+BT 0.060 0.090 0.160 rg /F2 14.5 Tf 52.0 232.5 Td (4. Knowledge Graph Guide \(/graph\)) Tj ET
+0.84 0.87 0.92 RG 0.8 w
+52.0 225.5 m 560.0 225.5 l S
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 210.5 Td (The full-screen Knowledge Graph runs a pure-Rust Barnes-Hut force simulation in) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 196.5 Td (WebAssembly. Shapes indicate node kind: Circles = Notes, Diamonds = Concepts, Squares =) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 182.5 Td (Sources. Colors indicate verification status \(Green = Verified, Amber/Crimson =) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 168.5 Td (Disputed, Gray/Blue = Unchecked\).) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 149.5 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 149.5 Td (Visual Node Connecting \(Unrestricted\): Click 'Connect Nodes' in the toolbar to pick) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 135.7 Td (a relation label \(relates to, supports, contradicts, extends, cites, or custom\),) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 121.9 Td (then click or drag from ANY node to ANY other node. Shortcut: hold Shift and drag) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 108.1 Td (between two nodes anytime -- even without enabling Connect Mode.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 91.8 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 91.8 Td (Create Standalone Nodes: Click '+ Node' in the toolbar to add a new Concept, Note,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 78.0 Td (or Source directly to the canvas with optional tags and summary.) Tj ET
+0.88 0.90 0.94 RG 0.6 w
+52.0 42 m 560.0 42 l S
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 52.0 29 Td (Kon v2  --  Epistemic Knowledge Graph, Smart Web Verification & Copilot) Tj ET
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 502.0 29 Td (Page 3 of 6) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 10 0 R >>
+endobj
+12 0 obj
+<< /Length 5650 >>
+stream
+0.88 0.90 0.94 RG 0.6 w
+52.0 758 m 560.0 758 l S
+BT 0.420 0.470 0.560 rg /F3 7.5 Tf 52.0 765.0 Td (KON v2  |  PROJECT SUMMARY & USER GUIDE) Tj ET
+BT 0.420 0.470 0.560 rg /F3 7.5 Tf 472.0 765.0 Td (konsumi.loc.cc) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 738.0 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 738.0 Td (Delete Nodes Interactively: Click any node to open the right-hand Inspector, then) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 724.2 Td (click 'Delete Node' \(for Note nodes, choose 'Remove Node Only' or 'Delete Node +) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 710.4 Td (Note'\). Keyboard shortcut: select a node on the canvas and press Delete or) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 696.6 Td (Backspace.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 680.3 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 680.3 Td (Navigate & Filter: Scroll to zoom, drag empty space to pan, drag nodes to) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 666.5 Td (reposition, double-click a Note node to open its editor, toggle 'Local Graph') Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 652.7 Td (\(1-hop or 2-hop\), or click 'Orphans' to find unlinked nodes.) Tj ET
+BT 0.150 0.390 0.920 rg /F3 8.5 Tf 52.0 628.4 Td (FACT VERIFICATION) Tj ET
+BT 0.060 0.090 0.160 rg /F2 14.5 Tf 52.0 612.4 Td (5. Smart Web Search & Knowledge Checking \(/verify\)) Tj ET
+0.84 0.87 0.92 RG 0.8 w
+52.0 605.4 m 560.0 605.4 l S
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 590.4 Td (Kon v2 supports verifying both free-form claims and saved vault notes using live web) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 576.4 Td (sources -- with full flexibility to run with zero AI cost or with full LLM synthesis.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 557.4 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 557.4 Td (Without AI \(Direct Web -- 0 Tokens\): Select 'Without AI \(0 tokens\)' under Instant) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 543.6 Td (Claim Check or Verify a Knowledge Item. Kon queries Wikipedia, Crossref academic) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 529.8 Td (works, DuckDuckGo, and Firecrawl \(if configured\) and evaluates lexical) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 516.0 Td (corroboration/contradiction deterministically with zero API tokens.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 499.7 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 499.7 Td (With AI Synthesis: Select 'With AI Synthesis' to feed live web evidence into your) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 485.9 Td (configured model \(Gemini, local Ollama, or OpenAI-compatible\) for nuanced) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 472.1 Td (claim-by-claim verdicts, confidence scores, and rationales.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 455.8 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 455.8 Td (Review, Save & Track Drift: Save any Smart Web Check directly into your vault with) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 442.0 Td ('+ Save as Note'. On verification runs, Accept, Edit, or Reject individual claims,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 428.2 Td (click 'Fix in Note' on disputed claims, and re-check later to detect confidence or) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 414.4 Td (verdict drift.) Tj ET
+BT 0.150 0.390 0.920 rg /F3 8.5 Tf 52.0 390.1 Td (ASSISTANT & COPILOT) Tj ET
+BT 0.060 0.090 0.160 rg /F2 14.5 Tf 52.0 374.1 Td (6. Kon Assistant & Copilot Auto-Control \(/assistant\)) Tj ET
+0.84 0.87 0.92 RG 0.8 w
+52.0 367.1 m 560.0 367.1 l S
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 352.1 Td (Kon Assistant is your theme-adaptive command center for querying vault knowledge,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 338.1 Td (learning how to use Kon, verifying claims with primary sources, and optionally letting) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 324.1 Td (AI control workspace actions.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 305.1 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 305.1 Td (Ask About Everything: Ask questions about your saved notes \(answers include) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 291.3 Td (clickable [[Note Title]] links and a Local Neighborhood mini-graph\), general) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 277.5 Td (research topics, or Kon features.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 261.2 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 261.2 Td (Attachments \(3 MB Local Limit vs Vault Notes\): Click '+ Attach \(<=3 MB\)' to attach) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 247.4 Td (a local .md, .txt, .pdf, .docx, .csv, .json, or .html file up to 3 MB for chat) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 233.6 Td (context. To reference larger documents already imported into Kon, click '+ Vault) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 219.8 Td (Note' to attach any note directly from your vault with no upload limit.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 203.5 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 203.5 Td (In-Chat Claim Audit: Click 'Verify' in the composer \(or 'Verify my latest note'\) to) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 189.7 Td (run a live claim-level audit displaying Verified/Disputed cards, primary URLs,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 175.9 Td (timestamps, and an interactive neighborhood mini-graph.) Tj ET
+0.88 0.90 0.94 RG 0.6 w
+52.0 42 m 560.0 42 l S
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 52.0 29 Td (Kon v2  --  Epistemic Knowledge Graph, Smart Web Verification & Copilot) Tj ET
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 502.0 29 Td (Page 4 of 6) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 12 0 R >>
+endobj
+14 0 obj
+<< /Length 7324 >>
+stream
+0.88 0.90 0.94 RG 0.6 w
+52.0 758 m 560.0 758 l S
+BT 0.420 0.470 0.560 rg /F3 7.5 Tf 52.0 765.0 Td (KON v2  |  PROJECT SUMMARY & USER GUIDE) Tj ET
+BT 0.420 0.470 0.560 rg /F3 7.5 Tf 472.0 765.0 Td (konsumi.loc.cc) Tj ET
+0.990 0.960 0.880 rg 0.860 0.890 0.930 RG 0.75 w 52.0 629.6 508.0 116.4 re B
+0.850 0.560 0.050 rg 52.0 629.6 3.5 116.4 re f
+BT 0.850 0.560 0.050 rg /F2 9.5 Tf 64.0 731.0 Td (COPILOT AUTO-CONTROL & TOKEN WARNING) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.2 Tf 64.0 717.5 Td (Copilot Auto-Control is OFF by default. When toggled ON in the Assistant header,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.2 Tf 64.0 704.3 Td (Kon Assistant can execute real actions in your workspace. If your active model is) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.2 Tf 64.0 691.1 Td (a cloud provider \(such as Google Gemini or remote OpenAI-compatible APIs\), Copilot) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.2 Tf 64.0 677.9 Td (sends vault context and structured action schemas on every turn, which uses) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.2 Tf 64.0 664.7 Td (significantly more tokens. Kon displays an automatic warning banner whenever a) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.2 Tf 64.0 651.5 Td (non-local model is active -- switch to local Ollama in Settings for zero token) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.2 Tf 64.0 638.3 Td (cost.) Tj ET
+BT 0.120 0.170 0.270 rg /F2 11.0 Tf 52.0 611.6 Td (Supported Copilot Auto-Control Commands) Tj ET
+0.080 0.120 0.200 rg 52.0 583.6 508.0 19.0 re f
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 59.0 589.6 Td (Action) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 189.0 589.6 Td (Example Prompt in Kon Assistant \(Copilot: ON\)) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 563.8 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 571.1 Td (Create Note) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 189.0 571.1 Td ("Create note Transformer Scaling: Notes on compute-optimal training") Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 544.0 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 551.3 Td (Create Graph Node) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 189.0 551.3 Td ("Create node Quantum Error Correction") Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 524.2 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 531.5 Td (Connect Nodes) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 189.0 531.5 Td ("Connect Kaplan to Scaling Laws") Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 504.4 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 511.7 Td (Delete Graph Node) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 189.0 511.7 Td ("Delete node Old Draft Concept") Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 484.6 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 491.9 Td (Verify Claim) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 189.0 491.9 Td ("Verify Argon2id is recommended by IETF RFC 9106") Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 464.8 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 472.1 Td (Switch Theme) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 189.0 472.1 Td ("Switch theme to cyberpunk" \(or midnight / light\)) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 445.0 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 452.3 Td (Navigate) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 189.0 452.3 Td ("Open graph" \(or open collection / open verify\)) Tj ET
+BT 0.150 0.390 0.920 rg /F3 8.5 Tf 52.0 423.0 Td (REFERENCE) Tj ET
+BT 0.060 0.090 0.160 rg /F2 14.5 Tf 52.0 407.0 Td (7. AI Settings, Storage Setup & Shortcuts) Tj ET
+0.84 0.87 0.92 RG 0.8 w
+52.0 400.0 m 560.0 400.0 l S
+BT 0.120 0.170 0.270 rg /F2 11.0 Tf 52.0 381.0 Td (7.1 Configuring AI Providers \(/settings\)) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 366.0 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 366.0 Td (Google Gemini: Paste your Google AI Studio API key, pick gemini-2.5-flash) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 352.2 Td (\(recommended\) or gemini-2.5-pro, click Save & Test.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 335.9 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 335.9 Td (Local Ollama \(Zero Token Cost\): Run Ollama locally \(default) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 322.1 Td (http://localhost:11434\), pick llama3.2 / qwen2.5 / mistral, and set as Default.) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 308.3 Td (Ideal for Copilot Auto-Control.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 292.0 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 292.0 Td (OpenAI-Compatible: Works with LM Studio, llama.cpp server, vLLM, OpenRouter, or) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 278.2 Td (Groq by setting Base URL, Model, and API Key.) Tj ET
+BT 0.150 0.390 0.920 rg /F2 10.0 Tf 58.0 261.9 Td (-) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 261.9 Td (Security: All saved API keys are encrypted at rest with ChaCha20-Poly1305 and are) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.6 Tf 70.0 248.1 Td (never returned to the browser.) Tj ET
+BT 0.120 0.170 0.270 rg /F2 11.0 Tf 52.0 227.8 Td (7.2 Keyboard Shortcuts) Tj ET
+0.080 0.120 0.200 rg 52.0 199.8 508.0 19.0 re f
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 59.0 205.8 Td (Shortcut) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 184.0 205.8 Td (Where) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 289.0 205.8 Td (Action) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 168.2 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 187.3 Td (Ctrl+K / Cmd+K) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 184.0 187.3 Td (Global) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 289.0 187.3 Td (Open Command Palette \(search notes, switch themes,) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 289.0 175.5 Td (jump to pages\)) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 148.4 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 155.7 Td (Shift + Drag) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 184.0 155.7 Td (Graph Canvas) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 289.0 155.7 Td (Visually connect any source node to any target node) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 128.6 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 135.9 Td (Delete / Backspace) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 184.0 135.9 Td (Graph Canvas) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 289.0 135.9 Td (Delete the currently selected node interactively) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 97.0 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 116.1 Td (Escape) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 184.0 116.1 Td (Global / Graph) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 289.0 116.1 Td (Close Command Palette or cancel an active connection) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 289.0 104.3 Td (wire) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 77.2 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 84.5 Td (Enter / Shift+Enter) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 184.0 84.5 Td (Assistant Chat) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 289.0 84.5 Td (Send message / insert new line) Tj ET
+0.88 0.90 0.94 RG 0.6 w
+52.0 42 m 560.0 42 l S
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 52.0 29 Td (Kon v2  --  Epistemic Knowledge Graph, Smart Web Verification & Copilot) Tj ET
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 502.0 29 Td (Page 5 of 6) Tj ET
+endstream
+endobj
+15 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 14 0 R >>
+endobj
+16 0 obj
+<< /Length 5712 >>
+stream
+0.88 0.90 0.94 RG 0.6 w
+52.0 758 m 560.0 758 l S
+BT 0.420 0.470 0.560 rg /F3 7.5 Tf 52.0 765.0 Td (KON v2  |  PROJECT SUMMARY & USER GUIDE) Tj ET
+BT 0.420 0.470 0.560 rg /F3 7.5 Tf 472.0 765.0 Td (konsumi.loc.cc) Tj ET
+0.080 0.120 0.200 rg 52.0 725.0 508.0 19.0 re f
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 59.0 731.0 Td (Shortcut) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 184.0 731.0 Td (Where) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 289.0 731.0 Td (Action) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 705.2 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 712.5 Td (Double-click Node) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 184.0 712.5 Td (Graph Canvas) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 289.0 712.5 Td (Open the node's backing note in the Markdown editor) Tj ET
+BT 0.120 0.170 0.270 rg /F2 11.0 Tf 52.0 687.2 Td (7.3 S3 Object Storage \(IDrive e2 / Backblaze B2\) & Deployment) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 672.2 Td (Kon runs out-of-the-box in text-only database mode. To archive original uploaded .pdf,) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 658.2 Td (.docx, and .zip binaries with SHA-256 deduplication and direct presigned downloads, add) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.8 Tf 52.0 644.2 Td (these variables in Render or .env:) Tj ET
+0.080 0.120 0.200 rg 52.0 612.2 508.0 19.0 re f
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 59.0 618.2 Td (Environment Variable) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 204.0 618.2 Td (Example / Default) Tj ET
+BT 0.960 0.970 0.990 rg /F2 8.5 Tf 349.0 618.2 Td (Purpose) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 580.6 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 599.7 Td (S3_ENDPOINT) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 204.0 599.7 Td (https://<region>.idrivee2.com) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 599.7 Td (S3-compatible endpoint \(IDrive e2,) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 587.9 Td (Backblaze B2, Cloudflare R2, MinIO\)) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 549.0 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 568.1 Td (S3_BUCKET) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 204.0 568.1 Td (kon-files) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 568.1 Td (Private bucket name \(keep Versioning &) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 556.3 Td (Object Lock OFF\)) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 517.4 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 536.5 Td (S3_REGION) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 204.0 536.5 Td (ap-southeast-1) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 536.5 Td (Bucket region \(auto-detected for) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 524.7 Td (Backblaze B2 & Cloudflare R2\)) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 497.6 508.0 19.8 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 504.9 Td (S3_ACCESS_KEY_ID / SECRET) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 204.0 504.9 Td (\(from provider console\)) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 504.9 Td (Bucket-scoped Read & Write credentials) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 466.0 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 485.1 Td (MAX_UPLOAD_MB) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 204.0 485.1 Td (5 \(default\)) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 485.1 Td (Per-file upload cap in Collection) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 473.3 Td (\(Assistant local chat is fixed at 3 MB\)) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 434.4 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 453.5 Td (MAX_USER_STORAGE_MB) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 204.0 453.5 Td (50 \(default\)) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 453.5 Td (Per-user archived binary quota \(25 files) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 441.7 Td (default via MAX_USER_ATTACHMENTS\)) Tj ET
+0.970 0.980 0.995 rg 0.880 0.900 0.940 RG 0.50 w 52.0 402.8 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 421.9 Td (RESEND_API_KEY) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 204.0 421.9 Td (re_xxxxxxxxx) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 421.9 Td (Resend API key for 6-digit password) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 410.1 Td (reset emails \(100/day free forever\)) Tj ET
+1.000 1.000 1.000 rg 0.880 0.900 0.940 RG 0.50 w 52.0 371.2 508.0 31.6 re B
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 59.0 390.3 Td (EMAIL_FROM) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 204.0 390.3 Td (Kon) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 204.0 378.5 Td (<no-reply@konsumi.loc.cc>) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 390.3 Td (Verified sender address configured in) Tj ET
+BT 0.150 0.190 0.270 rg /F1 8.6 Tf 349.0 378.5 Td (Resend) Tj ET
+0.940 0.960 0.990 rg 0.860 0.890 0.930 RG 0.75 w 52.0 288.4 508.0 76.8 re B
+0.150 0.390 0.920 rg 52.0 288.4 3.5 76.8 re f
+BT 0.150 0.390 0.920 rg /F2 9.5 Tf 64.0 350.2 Td (RUNNING & DEPLOYING KON v2) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.2 Tf 64.0 336.7 Td (Local Dev: `dx serve --package neurovault-app --platform web` \(opens) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.2 Tf 64.0 323.5 Td (http://127.0.0.1:8080\). Production: push to GitHub `main` \(GitHub Actions builds) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.2 Tf 64.0 310.3 Td (ghcr.io/almosterwid/kon:latest\), then click Manual Deploy -> Deploy latest image) Tj ET
+BT 0.160 0.200 0.280 rg /F1 9.2 Tf 64.0 297.1 Td (in Render.) Tj ET
+0.88 0.90 0.94 RG 0.6 w
+52.0 42 m 560.0 42 l S
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 52.0 29 Td (Kon v2  --  Epistemic Knowledge Graph, Smart Web Verification & Copilot) Tj ET
+BT 0.44 0.49 0.58 rg /F3 7.8 Tf 502.0 29 Td (Page 6 of 6) Tj ET
+endstream
+endobj
+17 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 16 0 R >>
+endobj
+xref
+0 18
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000157 00000 n 
+0000000227 00000 n 
+0000000302 00000 n 
+0000000370 00000 n 
+0000005236 00000 n 
+0000005382 00000 n 
+0000013238 00000 n 
+0000013384 00000 n 
+0000020070 00000 n 
+0000020218 00000 n 
+0000025921 00000 n 
+0000026069 00000 n 
+0000033446 00000 n 
+0000033594 00000 n 
+0000039359 00000 n 
+trailer
+<< /Size 18 /Root 1 0 R >>
+startxref
+39507
+%%EOF

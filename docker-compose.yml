@@ -19,6 +19,8 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-Kon <no-reply@konsumi.loc.cc>}
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_BUCKET: ${S3_BUCKET:-}
       S3_REGION: ${S3_REGION:-us-east-1}
@@ -27,6 +29,8 @@ services:
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
       MAX_USER_STORAGE_MB: ${MAX_USER_STORAGE_MB:-50}
       MAX_USER_ATTACHMENTS: ${MAX_USER_ATTACHMENTS:-25}
+      PG_MAX_CONNECTIONS: ${PG_MAX_CONNECTIONS:-8}
+      MAX_CONCURRENT_UPLOADS: ${MAX_CONCURRENT_UPLOADS:-3}
       RUST_LOG: ${RUST_LOG:-neurovault=info,tower_http=info}
     volumes:
       - neurovault_data:/data

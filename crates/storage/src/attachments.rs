@@ -380,6 +380,12 @@ impl AttachmentService {
         )
         .map_err(|e| AppError::storage(format!("Failed to prune expired sessions: {e}")))?;
 
+        let _ = db_query_execute!(
+            &self.pool,
+            "DELETE FROM password_reset_codes WHERE expires_at < $1 OR used_at IS NOT NULL",
+            now_str.as_str(),
+        );
+
         let old_jobs = db_query_execute!(
             &self.pool,
             "DELETE FROM background_jobs WHERE state IN ('completed', 'failed') AND updated_at < $1",

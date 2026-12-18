@@ -22,6 +22,7 @@ server = [
     "dep:tower",
     "dep:tower-http",
     "dep:http",
+    "dep:reqwest",
     "dep:tokio",
     "dep:tracing",
     "dep:tracing-subscriber",
@@ -91,6 +92,10 @@ workspace = true
 optional = true
 
 [dependencies.http]
+workspace = true
+optional = true
+
+[dependencies.reqwest]
 workspace = true
 optional = true
 

@@ -77,17 +77,23 @@ pub fn CommandPalette() -> Element {
         PaletteEntry {
             group: "Actions",
             title: "Run Fact Verification".into(),
-            subtitle: "Open Knowledge Checking workbench".into(),
+            subtitle: "Smart Web Search (with or without AI)".into(),
             action: PaletteAction::Navigate(Route::Verify { item: None }),
         },
         PaletteEntry {
             group: "Actions",
-            title: if ui.is_dark() {
-                "Switch to Light Theme".into()
-            } else {
-                "Switch to Midnight Theme".into()
+            title: "Open Kon Assistant & Copilot".into(),
+            subtitle: "Vault Q&A, Claim Audit & Copilot Auto-Control".into(),
+            action: PaletteAction::Navigate(Route::Assistant {}),
+        },
+        PaletteEntry {
+            group: "Actions",
+            title: match ui.theme_attr() {
+                "midnight" => "Switch to Yellow Cyberpunk Theme".into(),
+                "cyberpunk" => "Switch to Light Theme".into(),
+                _ => "Switch to Midnight Theme".into(),
             },
-            subtitle: "Change color palette immediately".into(),
+            subtitle: "Cycle Midnight → Yellow Cyberpunk → Light".into(),
             action: PaletteAction::ToggleTheme,
         },
         PaletteEntry {
@@ -167,13 +173,21 @@ pub fn CommandPalette() -> Element {
                 nav.push(route);
             }
             PaletteAction::ToggleTheme => {
-                let next = if ui.is_dark() {
-                    ThemePreference::Light
-                } else {
-                    ThemePreference::Midnight
+                let next = match ui.theme_attr() {
+                    "midnight" => ThemePreference::Cyberpunk,
+                    "cyberpunk" => ThemePreference::Light,
+                    _ => ThemePreference::Midnight,
                 };
                 ui.theme.set(next);
                 let rm = *ui.reduced_motion.read();
+                #[cfg(target_arch = "wasm32")]
+                {
+                    if let Some(win) = web_sys::window() {
+                        if let Ok(Some(storage)) = win.local_storage() {
+                            let _ = storage.set_item("nv_theme", next.as_str());
+                        }
+                    }
+                }
                 spawn(async move {
                     let _ = update_user_preferences(next, rm).await;
                 });

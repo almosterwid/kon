@@ -10,10 +10,12 @@ pub fn GraphCanvas(
     filter: GraphFilter,
     color_mode: ColorMode,
     is_dark: bool,
+    #[props(default = false)] is_cyberpunk: bool,
     reduced_motion: bool,
     height_class: String,
     fit_trigger: u64,
     reheat_trigger: u64,
+    #[props(default = false)] connect_mode: bool,
     #[props(default = (0, 1.0))] zoom_req: (u64, f64),
     #[props(default = (0, None))] focus_req: (u64, Option<Uuid>),
     #[props(default = (0, None))] pin_req: (u64, Option<(Uuid, bool)>),
@@ -21,6 +23,8 @@ pub fn GraphCanvas(
     #[props(default)] on_hover: Option<EventHandler<Option<GraphNode>>>,
     #[props(default)] on_double_click: Option<EventHandler<GraphNode>>,
     #[props(default)] on_zoom_change: Option<EventHandler<u32>>,
+    #[props(default)] on_connect: Option<EventHandler<(GraphNode, GraphNode)>>,
+    #[props(default)] on_delete_key: Option<EventHandler<GraphNode>>,
 ) -> Element {
     #[cfg(target_arch = "wasm32")]
     {
@@ -30,9 +34,11 @@ pub fn GraphCanvas(
             filter.clone(),
             color_mode,
             is_dark,
+            is_cyberpunk,
             reduced_motion,
             fit_trigger,
             reheat_trigger,
+            connect_mode,
             zoom_req,
             focus_req,
             pin_req,
@@ -40,6 +46,8 @@ pub fn GraphCanvas(
             on_hover,
             on_double_click,
             on_zoom_change,
+            on_connect,
+            on_delete_key,
         );
     }
 
@@ -48,9 +56,11 @@ pub fn GraphCanvas(
         &filter,
         color_mode,
         is_dark,
+        is_cyberpunk,
         reduced_motion,
         fit_trigger,
         reheat_trigger,
+        connect_mode,
         zoom_req,
         focus_req,
         pin_req,
@@ -58,13 +68,21 @@ pub fn GraphCanvas(
         &on_hover,
         &on_double_click,
         &on_zoom_change,
+        &on_connect,
+        &on_delete_key,
     );
+
+    let cursor_cls = if connect_mode {
+        "block w-full h-full cursor-crosshair"
+    } else {
+        "block w-full h-full cursor-grab active:cursor-grabbing"
+    };
 
     rsx! {
         div { class: "relative w-full overflow-hidden rounded-[20px] {height_class}",
             canvas {
                 id: "{canvas_id}",
-                class: "block w-full h-full cursor-grab active:cursor-grabbing",
+                class: "{cursor_cls}",
                 "aria-label": "Interactive Kon Knowledge Graph",
                 tabindex: "0",
             }
@@ -81,13 +99,38 @@ mod wasm_graph {
     use neurovault_graph::{ColorMode, ForceGraphEngine, GraphFilter};
     use uuid::Uuid;
     use wasm_bindgen::{closure::Closure, JsCast};
-    use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, MouseEvent, WheelEvent};
+    use web_sys::{
+        CanvasRenderingContext2d, HtmlCanvasElement, KeyboardEvent, MouseEvent, WheelEvent,
+    };
+
+    fn snapshot_fingerprint(snap: &KnowledgeGraphSnapshot) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        let mix = |acc: &mut u64, v: u64| {
+            *acc ^= v;
+            *acc = acc.wrapping_mul(0x0000_0100_0000_01b3);
+        };
+        mix(&mut h, snap.nodes.len() as u64);
+        mix(&mut h, snap.edges.len() as u64);
+        for n in &snap.nodes {
+            mix(&mut h, n.id.as_u128() as u64);
+            mix(&mut h, n.degree as u64);
+        }
+        for e in &snap.edges {
+            mix(&mut h, e.id.as_u128() as u64);
+            mix(&mut h, e.relation.len() as u64);
+        }
+        h
+    }
 
     struct CanvasGraphController {
         engine: ForceGraphEngine,
         color_mode: ColorMode,
         is_dark: bool,
+        is_cyberpunk: bool,
         reduced_motion: bool,
+        connect_mode: bool,
+        connect_source: Option<usize>,
+        connect_via_drag: bool,
         dpr: f64,
         panning: bool,
         drag_moved: bool,
@@ -98,12 +141,22 @@ mod wasm_graph {
     }
 
     impl CanvasGraphController {
-        fn new(color_mode: ColorMode, is_dark: bool, reduced_motion: bool) -> Self {
+        fn new(
+            color_mode: ColorMode,
+            is_dark: bool,
+            is_cyberpunk: bool,
+            reduced_motion: bool,
+            connect_mode: bool,
+        ) -> Self {
             Self {
                 engine: ForceGraphEngine::new(),
                 color_mode,
                 is_dark,
+                is_cyberpunk,
                 reduced_motion,
+                connect_mode,
+                connect_source: None,
+                connect_via_drag: false,
                 dpr: 1.0,
                 panning: false,
                 drag_moved: false,
@@ -172,7 +225,9 @@ mod wasm_graph {
                 let is_connected = active_focus.map(|f| f == s || f == t).unwrap_or(false);
 
                 let (stroke, width) = if is_connected {
-                    if self.is_dark {
+                    if self.is_cyberpunk {
+                        ("rgba(252, 238, 10, 0.92)", 2.0)
+                    } else if self.is_dark {
                         ("rgba(122, 175, 255, 0.85)", 1.9)
                     } else {
                         ("rgba(37, 99, 235, 0.78)", 1.9)
@@ -182,6 +237,13 @@ mod wasm_graph {
                         ("rgba(148, 163, 184, 0.08)", 0.9)
                     } else {
                         ("rgba(51, 65, 85, 0.08)", 0.9)
+                    }
+                } else if self.is_cyberpunk {
+                    match kind {
+                        EdgeKind::Wikilink => ("rgba(252, 238, 10, 0.36)", 1.25),
+                        EdgeKind::AiRelation => ("rgba(0, 229, 255, 0.34)", 1.15),
+                        EdgeKind::Citation => ("rgba(255, 42, 95, 0.36)", 1.15),
+                        _ => ("rgba(148, 163, 184, 0.24)", 1.0),
                     }
                 } else {
                     match (kind, self.is_dark) {
@@ -288,7 +350,11 @@ mod wasm_graph {
                 ctx.fill();
 
                 ctx.set_stroke_style_str(if is_selected {
-                    "#F4B659"
+                    if self.is_cyberpunk {
+                        "#FCEE0A"
+                    } else {
+                        "#F4B659"
+                    }
                 } else if is_hovered {
                     "#FFFFFF"
                 } else if self.is_dark {
@@ -298,6 +364,26 @@ mod wasm_graph {
                 });
                 ctx.set_line_width(if is_selected || is_hovered { 2.2 } else { 1.3 });
                 ctx.stroke();
+
+                // Highlight ring when node is active source or hovered target of visual Connect wire
+                if self.connect_source == Some(idx)
+                    || (self.connect_source.is_some()
+                        && self.engine.hovered == Some(idx)
+                        && self.connect_source != Some(idx))
+                {
+                    let ring_color = if self.is_cyberpunk {
+                        "#FCEE0A"
+                    } else if self.is_dark {
+                        "#5B93FF"
+                    } else {
+                        "#2563EB"
+                    };
+                    ctx.set_stroke_style_str(ring_color);
+                    ctx.set_line_width(2.4);
+                    ctx.begin_path();
+                    let _ = ctx.arc(sx, sy, r + 7.5, 0.0, std::f64::consts::TAU);
+                    ctx.stroke();
+                }
 
                 if show_all_labels
                     || is_hovered
@@ -333,6 +419,56 @@ mod wasm_graph {
 
                 ctx.restore();
             }
+
+            // 3. Interactive Rubber-Band Connection Wire (Connect Mode or Shift+Drag)
+            if let Some(src_idx) = self.connect_source {
+                if let Some(src) = self.engine.nodes.get(src_idx) {
+                    let (x1, y1) = self.engine.viewport.world_to_screen(src.x, src.y);
+                    let (x2, y2, snapped) = match self.engine.hovered {
+                        Some(tgt_idx) if tgt_idx != src_idx => {
+                            let tgt = &self.engine.nodes[tgt_idx];
+                            let (tx, ty) = self.engine.viewport.world_to_screen(tgt.x, tgt.y);
+                            (tx, ty, true)
+                        }
+                        _ => (self.last_mx, self.last_my, false),
+                    };
+                    let wire_color = if self.is_cyberpunk {
+                        "#FCEE0A"
+                    } else if self.is_dark {
+                        "#5B93FF"
+                    } else {
+                        "#2563EB"
+                    };
+                    ctx.save();
+                    ctx.set_stroke_style_str(wire_color);
+                    ctx.set_line_width(if snapped { 2.6 } else { 2.0 });
+                    let dash = js_sys::Array::of2(&6.0.into(), &5.0.into());
+                    let _ = ctx.set_line_dash(&dash);
+                    ctx.begin_path();
+                    ctx.move_to(x1, y1);
+                    ctx.line_to(x2, y2);
+                    ctx.stroke();
+
+                    // Arrowhead toward target
+                    let _ = ctx.set_line_dash(&js_sys::Array::new());
+                    let angle = (y2 - y1).atan2(x2 - x1);
+                    let head_len = 10.0;
+                    ctx.set_fill_style_str(wire_color);
+                    ctx.begin_path();
+                    ctx.move_to(x2, y2);
+                    ctx.line_to(
+                        x2 - head_len * (angle - 0.42).cos(),
+                        y2 - head_len * (angle - 0.42).sin(),
+                    );
+                    ctx.line_to(
+                        x2 - head_len * (angle + 0.42).cos(),
+                        y2 - head_len * (angle + 0.42).sin(),
+                    );
+                    ctx.close_path();
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
         }
     }
 
@@ -343,9 +479,11 @@ mod wasm_graph {
         filter: GraphFilter,
         color_mode: ColorMode,
         is_dark: bool,
+        is_cyberpunk: bool,
         reduced_motion: bool,
         fit_trigger: u64,
         reheat_trigger: u64,
+        connect_mode: bool,
         zoom_req: (u64, f64),
         focus_req: (u64, Option<Uuid>),
         pin_req: (u64, Option<(Uuid, bool)>),
@@ -353,9 +491,11 @@ mod wasm_graph {
         on_hover: Option<EventHandler<Option<GraphNode>>>,
         on_double_click: Option<EventHandler<GraphNode>>,
         on_zoom_change: Option<EventHandler<u32>>,
+        on_connect: Option<EventHandler<(GraphNode, GraphNode)>>,
+        on_delete_key: Option<EventHandler<GraphNode>>,
     ) {
         let controller: Signal<Option<Rc<RefCell<CanvasGraphController>>>> = use_signal(|| None);
-        let mut last_snap_sig: Signal<(usize, usize)> = use_signal(|| (0, 0));
+        let mut last_snap_sig: Signal<u64> = use_signal(|| 0);
         let mut last_fit: Signal<u64> = use_signal(|| 0);
         let mut last_reheat: Signal<u64> = use_signal(|| 0);
         let mut last_zoom_tick: Signal<u64> = use_signal(|| 0);
@@ -365,19 +505,32 @@ mod wasm_graph {
         // Immediately sync reactive props into the canvas controller on every render
         if let Some(ctrl) = controller.read().as_ref() {
             let mut c = ctrl.borrow_mut();
-            let snap_key = (snapshot.nodes.len(), snapshot.edges.len());
+            let snap_key = snapshot_fingerprint(&snapshot);
             if *last_snap_sig.peek() != snap_key {
+                let prev_had_nodes = !c.engine.nodes.is_empty();
                 last_snap_sig.set(snap_key);
                 c.engine.load_snapshot(&snapshot);
-                for _ in 0..60 {
+                c.connect_source = None;
+                c.connect_via_drag = false;
+                for _ in 0..55 {
                     c.engine.step();
                 }
-                c.engine.fit_to_view();
-                c.emit_zoom(&on_zoom_change);
+                if !prev_had_nodes {
+                    c.engine.fit_to_view();
+                    c.emit_zoom(&on_zoom_change);
+                }
             }
             c.color_mode = color_mode;
             c.is_dark = is_dark;
+            c.is_cyberpunk = is_cyberpunk;
             c.reduced_motion = reduced_motion;
+            if c.connect_mode != connect_mode {
+                c.connect_mode = connect_mode;
+                if !connect_mode {
+                    c.connect_source = None;
+                    c.connect_via_drag = false;
+                }
+            }
             c.engine.apply_filter(&filter);
 
             if fit_trigger != *last_fit.peek() {
@@ -442,7 +595,9 @@ mod wasm_graph {
             let ctrl = Rc::new(RefCell::new(CanvasGraphController::new(
                 color_mode,
                 is_dark,
+                is_cyberpunk,
                 reduced_motion,
+                connect_mode,
             )));
             {
                 let mut c = ctrl.borrow_mut();
@@ -456,12 +611,14 @@ mod wasm_graph {
                 c.emit_zoom(&zoom_cb_init);
                 c.draw(&ctx);
             }
+            last_snap_sig.set(snapshot_fingerprint(&snap_init));
             ctrl_init.set(Some(ctrl.clone()));
 
-            // Mouse down: node drag or canvas pan
+            // Mouse down: visual connect wire (Connect Mode or Shift+Drag), node drag, or canvas pan
             let c_down = ctrl.clone();
             let cv_down = canvas.clone();
             let on_down = Closure::<dyn FnMut(MouseEvent)>::new(move |evt: MouseEvent| {
+                let _ = cv_down.focus();
                 let rect = cv_down.get_bounding_client_rect();
                 let sx = f64::from(evt.client_x()) - rect.left();
                 let sy = f64::from(evt.client_y()) - rect.top();
@@ -469,8 +626,42 @@ mod wasm_graph {
                 c.last_mx = sx;
                 c.last_my = sy;
                 c.drag_moved = false;
-                if let Some(hit) = c.engine.hit_test_screen(sx, sy) {
-                    c.engine.dragged = Some(hit);
+
+                let hit = c.engine.hit_test_screen(sx, sy);
+
+                // Visual connect via Connect Mode OR Shift+Drag from any node
+                if c.connect_mode || evt.shift_key() {
+                    if let Some(target_idx) = hit {
+                        if let Some(src_idx) = c.connect_source {
+                            if src_idx != target_idx {
+                                let pair = (
+                                    c.engine.nodes[src_idx].node.clone(),
+                                    c.engine.nodes[target_idx].node.clone(),
+                                );
+                                c.connect_source = None;
+                                c.connect_via_drag = false;
+                                drop(c);
+                                if let Some(cb) = on_connect.as_ref() {
+                                    cb.call(pair);
+                                }
+                                return;
+                            }
+                            c.connect_source = None;
+                            c.connect_via_drag = false;
+                        } else {
+                            c.connect_source = Some(target_idx);
+                            c.connect_via_drag = true;
+                        }
+                    } else {
+                        c.connect_source = None;
+                        c.connect_via_drag = false;
+                        c.panning = true;
+                    }
+                    return;
+                }
+
+                if let Some(hit_idx) = hit {
+                    c.engine.dragged = Some(hit_idx);
                     c.engine.reheat();
                 } else {
                     c.panning = true;
@@ -480,7 +671,7 @@ mod wasm_graph {
                 .add_event_listener_with_callback("mousedown", on_down.as_ref().unchecked_ref());
             on_down.forget();
 
-            // Mouse move: drag node, pan, or hover hit-test
+            // Mouse move: drag node, pan, rubber-band wire target, or hover hit-test
             let c_move = ctrl.clone();
             let cv_move = canvas.clone();
             let on_move = Closure::<dyn FnMut(MouseEvent)>::new(move |evt: MouseEvent| {
@@ -523,7 +714,7 @@ mod wasm_graph {
                 .add_event_listener_with_callback("mousemove", on_move.as_ref().unchecked_ref());
             on_move.forget();
 
-            // Mouse up: click selection or release drag/pan
+            // Mouse up: complete drag-connect, click selection, or release drag/pan
             let c_up = ctrl.clone();
             let cv_up = canvas.clone();
             let on_up = Closure::<dyn FnMut(MouseEvent)>::new(move |evt: MouseEvent| {
@@ -534,6 +725,35 @@ mod wasm_graph {
                 let was_click = !c.drag_moved;
                 c.engine.dragged = None;
                 c.panning = false;
+
+                // Complete drag-to-connect if user dragged from source node to another node
+                if let Some(src_idx) = c.connect_source {
+                    if c.connect_via_drag && !was_click {
+                        let hit = c.engine.hit_test_screen(sx, sy);
+                        c.connect_via_drag = false;
+                        if let Some(tgt_idx) = hit {
+                            if tgt_idx != src_idx {
+                                let pair = (
+                                    c.engine.nodes[src_idx].node.clone(),
+                                    c.engine.nodes[tgt_idx].node.clone(),
+                                );
+                                c.connect_source = None;
+                                drop(c);
+                                if let Some(cb) = on_connect.as_ref() {
+                                    cb.call(pair);
+                                }
+                                return;
+                            }
+                        }
+                        if !c.connect_mode {
+                            c.connect_source = None;
+                        }
+                    } else {
+                        c.connect_via_drag = false;
+                    }
+                    return;
+                }
+
                 if was_click {
                     let hit = c.engine.hit_test_screen(sx, sy);
                     c.engine.selected = hit;
@@ -544,6 +764,32 @@ mod wasm_graph {
             let _ =
                 canvas.add_event_listener_with_callback("mouseup", on_up.as_ref().unchecked_ref());
             on_up.forget();
+
+            // Keyboard listener on canvas: Esc cancels wire, Delete/Backspace deletes selected node
+            let c_key = ctrl.clone();
+            let on_key = Closure::<dyn FnMut(KeyboardEvent)>::new(move |evt: KeyboardEvent| {
+                let key = evt.key();
+                let mut c = c_key.borrow_mut();
+                if key == "Escape" && c.connect_source.is_some() {
+                    evt.prevent_default();
+                    c.connect_source = None;
+                    c.connect_via_drag = false;
+                } else if (key == "Delete" || key == "Backspace") && c.engine.selected.is_some() {
+                    if let Some(sel_idx) = c.engine.selected {
+                        if let Some(item) = c.engine.nodes.get(sel_idx) {
+                            let node = item.node.clone();
+                            evt.prevent_default();
+                            drop(c);
+                            if let Some(cb) = on_delete_key.as_ref() {
+                                cb.call(node);
+                            }
+                        }
+                    }
+                }
+            });
+            let _ =
+                canvas.add_event_listener_with_callback("keydown", on_key.as_ref().unchecked_ref());
+            on_key.forget();
 
             // Double click: open note editor directly
             let c_dbl = ctrl.clone();

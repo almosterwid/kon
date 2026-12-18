@@ -8,6 +8,7 @@ pub enum ThemePreference {
     Light,
     #[default]
     Midnight,
+    Cyberpunk,
     System,
 }
 
@@ -16,6 +17,7 @@ impl ThemePreference {
         match self {
             Self::Light => "light",
             Self::Midnight => "midnight",
+            Self::Cyberpunk => "cyberpunk",
             Self::System => "system",
         }
     }
@@ -23,6 +25,7 @@ impl ThemePreference {
     pub fn from_str_lossy(value: &str) -> Self {
         match value.to_ascii_lowercase().as_str() {
             "light" => Self::Light,
+            "cyberpunk" | "cyber" | "neon" => Self::Cyberpunk,
             "system" => Self::System,
             _ => Self::Midnight,
         }
@@ -426,8 +429,84 @@ pub struct EngineStatus {
     pub llm_configured: bool,
     pub llm_provider: String,
     pub llm_model: String,
+    pub llm_is_local: bool,
     pub firecrawl_configured: bool,
     pub firecrawl_base_url: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum SmartSearchMode {
+    #[default]
+    DirectWeb,
+    AiSynthesized,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SmartWebCheckResult {
+    pub query: String,
+    pub mode: SmartSearchMode,
+    pub verdict: ClaimVerdict,
+    pub confidence: f32,
+    pub rationale: String,
+    pub citations: Vec<EvidenceCitation>,
+    pub provider_name: String,
+    pub model_name: String,
+    pub checked_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AssistantAttachmentInput {
+    pub kind: String, // "local_file" | "vault_note"
+    pub name: String,
+    pub vault_item_id: Option<Uuid>,
+    pub base64_data: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AssistantTurnInput {
+    pub role: String, // "user" | "assistant"
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AssistantActionRecord {
+    pub action: String,
+    pub summary: String,
+    pub target_id: Option<Uuid>,
+    pub navigate_to: Option<String>,
+    pub switch_theme: Option<ThemePreference>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AssistantMiniNode {
+    pub id: Uuid,
+    pub label: String,
+    pub kind: NodeKind,
+    pub verification_status: VerificationStatus,
+    pub is_center: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AssistantMiniEdge {
+    pub source_id: Uuid,
+    pub target_id: Uuid,
+    pub relation: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AssistantReply {
+    pub kicker: String,
+    pub answer: String,
+    pub claims: Vec<VerificationClaim>,
+    pub actions: Vec<AssistantActionRecord>,
+    pub mini_nodes: Vec<AssistantMiniNode>,
+    pub mini_edges: Vec<AssistantMiniEdge>,
+    pub used_provider: String,
+    pub used_model: String,
+    pub is_local_model: bool,
+    pub copilot_used: bool,
+    pub created_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

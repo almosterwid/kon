@@ -1,10 +1,14 @@
 use dioxus::prelude::*;
 use neurovault_core::{
     ProviderConfigPublic, ProviderKind, ProviderTestResult, SaveProviderConfigInput,
+    ThemePreference,
 };
 
 use crate::{
-    server::api::{list_provider_configs, save_provider_config, test_provider_connection},
+    server::api::{
+        list_provider_configs, save_provider_config, test_provider_connection,
+        update_user_preferences,
+    },
     state::UiState,
 };
 
@@ -124,6 +128,52 @@ pub fn SettingsPage() -> Element {
                 div { class: "nv-glass-subtle px-3.5 py-2 text-xs nv-mono flex items-center gap-2 shrink-0",
                     span { class: "nv-dot", style: "background: var(--nv-verified);" }
                     "Keys encrypted at rest"
+                }
+            }
+
+            // Appearance & Theme Selector (Midnight / Yellow Neon Cyberpunk / Light / System)
+            section { class: "nv-glass p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+                div {
+                    h2 { class: "text-sm font-semibold m-0", "Interface Theme" }
+                    p { class: "text-xs mt-1 m-0", style: "color: var(--nv-text-muted);",
+                        "All surfaces, the neural canvas, and Kon Assistant adapt automatically to your chosen theme."
+                    }
+                }
+                div { class: "nv-seg shrink-0",
+                    for (pref, label) in [
+                        (ThemePreference::Midnight, "Midnight"),
+                        (ThemePreference::Cyberpunk, "Yellow Cyberpunk"),
+                        (ThemePreference::Light, "Light"),
+                        (ThemePreference::System, "System"),
+                    ] {
+                        {
+                            let is_active = *ui.theme.read() == pref;
+                            rsx! {
+                                button {
+                                    key: "{label}",
+                                    r#type: "button",
+                                    class: if is_active { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
+                                    onclick: move |_| {
+                                        ui.theme.set(pref);
+                                        let rm = *ui.reduced_motion.read();
+                                        #[cfg(target_arch = "wasm32")]
+                                        {
+                                            if let Some(win) = web_sys::window() {
+                                                if let Ok(Some(storage)) = win.local_storage() {
+                                                    let _ = storage.set_item("nv_theme", pref.as_str());
+                                                }
+                                            }
+                                        }
+                                        spawn(async move {
+                                            let _ = update_user_preferences(pref, rm).await;
+                                        });
+                                        ui.notify(format!("Theme set to {label}"));
+                                    },
+                                    "{label}"
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

@@ -27,16 +27,35 @@ impl UiState {
     pub fn is_dark(&self) -> bool {
         match *self.theme.read() {
             ThemePreference::Light => false,
-            ThemePreference::Midnight => true,
+            ThemePreference::Midnight | ThemePreference::Cyberpunk => true,
             ThemePreference::System => *self.system_dark.read(),
         }
     }
 
+    pub fn is_cyberpunk(&self) -> bool {
+        *self.theme.read() == ThemePreference::Cyberpunk
+    }
+
     pub fn theme_attr(&self) -> &'static str {
-        if self.is_dark() {
-            "midnight"
-        } else {
-            "light"
+        match *self.theme.read() {
+            ThemePreference::Light => "light",
+            ThemePreference::Midnight => "midnight",
+            ThemePreference::Cyberpunk => "cyberpunk",
+            ThemePreference::System => {
+                if *self.system_dark.read() {
+                    "midnight"
+                } else {
+                    "light"
+                }
+            }
+        }
+    }
+
+    pub fn theme_label(&self) -> &'static str {
+        match self.theme_attr() {
+            "cyberpunk" => "Cyberpunk",
+            "light" => "Light",
+            _ => "Midnight",
         }
     }
 

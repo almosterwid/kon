@@ -22,12 +22,24 @@ pub enum DbPool {
 
 impl DbPool {
     pub async fn connect(database_url: &str) -> AppResult<Self> {
+        Self::connect_with_pool_size(database_url, 8).await
+    }
+
+    pub async fn connect_with_pool_size(
+        database_url: &str,
+        pg_max_connections: u32,
+    ) -> AppResult<Self> {
         if database_url.starts_with("postgres://") || database_url.starts_with("postgresql://") {
-            info!("Connecting to PostgreSQL database");
+            info!(
+                max_connections = pg_max_connections,
+                "Connecting to PostgreSQL database"
+            );
             let mut last_err = String::new();
             for attempt in 1..=8 {
                 match PgPoolOptions::new()
-                    .max_connections(16)
+                    .max_connections(pg_max_connections)
+                    .min_connections(0)
+                    .idle_timeout(std::time::Duration::from_secs(60))
                     .connect(database_url)
                     .await
                 {

@@ -1,4 +1,5 @@
 use std::sync::{Arc, OnceLock};
+use std::time::Duration;
 
 use neurovault_ai_providers::{AiProviderService, ProviderRepository};
 use neurovault_auth::{AuthRepository, AuthService};
@@ -11,6 +12,7 @@ use neurovault_storage::{
 };
 use neurovault_users::{UserRepository, UserService};
 use neurovault_verification::{VerificationRepository, VerificationService};
+use tokio::sync::Semaphore;
 use tracing::{info, warn};
 
 static APP_STATE: OnceLock<Arc<AppState>> = OnceLock::new();
@@ -18,6 +20,8 @@ static APP_STATE: OnceLock<Arc<AppState>> = OnceLock::new();
 #[derive(Clone)]
 pub struct AppState {
     pub config: AppConfig,
+    pub http: reqwest::Client,
+    pub upload_semaphore: Arc<Semaphore>,
     pub jobs: JobStore,
     pub attachments: AttachmentService,
     pub auth: AuthService,
@@ -35,30 +39,43 @@ impl AppState {
         }
 
         let config = AppConfig::from_env();
-        let pool = DbPool::connect(&config.database_url).await?;
+        let pool =
+            DbPool::connect_with_pool_size(&config.database_url, config.pg_max_connections).await?;
         pool.migrate().await?;
         seed_demo_vault_if_empty(&pool).await?;
 
-        let s3_client: Option<Arc<dyn ObjectStorage>> = match S3ObjectStorage::from_config(&config)
-        {
-            Ok(Some(client)) => {
-                info!(
-                    provider = %client.provider_label(),
-                    bucket = ?config.s3_bucket,
-                    region = %config.s3_region,
-                    "S3-compatible object storage enabled"
-                );
-                Some(Arc::new(client))
-            }
-            Ok(None) => {
-                info!("S3 object storage not configured; running in text-only database mode");
-                None
-            }
-            Err(err) => {
-                warn!(error = %err, "Invalid S3 configuration; falling back to text-only database mode");
-                None
-            }
-        };
+        // Single shared HTTP client across Resend, Google OAuth, IDrive e2/S3, Firecrawl & Smart Web Search
+        let http = reqwest::Client::builder()
+            .timeout(Duration::from_secs(45))
+            .pool_max_idle_per_host(4)
+            .pool_idle_timeout(Duration::from_secs(45))
+            .user_agent("KonKnowledgeGraph/2.0 (https://konsumi.loc.cc)")
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
+
+        // Caps concurrent heavy binary uploads/parses in RAM to protect 512 MB free containers
+        let upload_semaphore = Arc::new(Semaphore::new(config.max_concurrent_uploads));
+
+        let s3_client: Option<Arc<dyn ObjectStorage>> =
+            match S3ObjectStorage::from_config_with_client(&config, http.clone()) {
+                Ok(Some(client)) => {
+                    info!(
+                        provider = %client.provider_label(),
+                        bucket = ?config.s3_bucket,
+                        region = %config.s3_region,
+                        "S3-compatible object storage enabled"
+                    );
+                    Some(Arc::new(client))
+                }
+                Ok(None) => {
+                    info!("S3 object storage not configured; running in text-only database mode");
+                    None
+                }
+                Err(err) => {
+                    warn!(error = %err, "Invalid S3 configuration; falling back to text-only database mode");
+                    None
+                }
+            };
 
         let attachments = AttachmentService::new(
             pool.clone(),
@@ -72,7 +89,11 @@ impl AppState {
 
         let bus = EventBus::default();
         let jobs = JobStore::new(pool.clone(), bus.clone());
-        let auth = AuthService::new(AuthRepository::new(pool.clone()), config.clone());
+        let auth = AuthService::with_client(
+            AuthRepository::new(pool.clone()),
+            config.clone(),
+            http.clone(),
+        );
         let users = UserService::new(UserRepository::new(pool.clone()));
         let providers =
             AiProviderService::new(ProviderRepository::new(pool.clone()), config.clone());
@@ -88,7 +109,7 @@ impl AppState {
         // Background maintenance: prune expired sessions & old completed/failed jobs at boot and daily.
         let maint_attachments = attachments.clone();
         tokio::spawn(async move {
-            let mut interval = tokio::time::interval(std::time::Duration::from_secs(60 * 60 * 24));
+            let mut interval = tokio::time::interval(Duration::from_secs(60 * 60 * 24));
             loop {
                 interval.tick().await;
                 match maint_attachments.prune_expired_maintenance().await {
@@ -108,6 +129,8 @@ impl AppState {
 
         let state = Arc::new(Self {
             config,
+            http,
+            upload_semaphore,
             jobs,
             attachments,
             auth,

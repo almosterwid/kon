@@ -1,7 +1,8 @@
 use chrono::Utc;
 use dioxus::prelude::*;
 use neurovault_core::{
-    ClaimVerdict, EngineStatus, KnowledgeItem, ReviewDecision, VerificationClaim, VerificationRun,
+    ClaimVerdict, CreateKnowledgeInput, EngineStatus, KnowledgeItem, ReviewDecision,
+    SmartSearchMode, SmartWebCheckResult, SourceKind, VerificationClaim, VerificationRun,
 };
 use uuid::Uuid;
 
@@ -9,8 +10,9 @@ use crate::{
     components::VerdictBadge,
     router::Route,
     server::api::{
-        get_engine_status, list_background_jobs, list_knowledge_items, list_verification_runs,
-        review_verification_claim, run_item_verification, run_topic_verification,
+        create_knowledge_item, get_engine_status, list_background_jobs, list_knowledge_items,
+        list_verification_runs, review_verification_claim, run_item_verification_with_mode,
+        run_topic_verification, smart_web_check,
     },
     state::{PendingClaimFix, UiState},
 };
@@ -83,10 +85,17 @@ pub fn VerifyPage(item: Option<String>) -> Element {
         .unwrap_or_default();
 
     let mut selected_item_id = use_signal(String::new);
+    let mut item_use_ai = use_signal(|| true);
     let mut topic_input = use_signal(String::new);
     let mut running_check = use_signal(|| false);
     let mut active_stage = use_signal(|| 0u8);
     let mut running_topic = use_signal(|| false);
+
+    // Smart Web Search state (Without AI vs With AI)
+    let mut smart_query = use_signal(String::new);
+    let mut smart_mode = use_signal(|| SmartSearchMode::DirectWeb);
+    let mut smart_busy = use_signal(|| false);
+    let mut smart_result = use_signal(|| Option::<SmartWebCheckResult>::None);
 
     // Inline claim edit state
     let mut editing_claim_id = use_signal(|| Option::<Uuid>::None);
@@ -153,7 +162,8 @@ pub fn VerifyPage(item: Option<String>) -> Element {
             #[cfg(not(target_arch = "wasm32"))]
             let _ = (stage_sig, running_sig);
 
-            match run_item_verification(uid).await {
+            let use_ai_now = item_use_ai();
+            match run_item_verification_with_mode(uid, use_ai_now).await {
                 Ok(run) => {
                     runs_res.restart();
                     items_res.restart();
@@ -241,10 +251,180 @@ pub fn VerifyPage(item: Option<String>) -> Element {
                 }
             }
 
+            // Smart Web Search & Instant Fact-Check (Without AI OR With AI)
+            section { class: "nv-glass p-5 sm:p-6 flex flex-col gap-4",
+                div { class: "flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+                    div {
+                        span { class: "nv-mono text-[0.7rem] uppercase tracking-[0.14em]", style: "color: var(--nv-text-muted);",
+                            "Smart Web Search · Open Primary Sources + Firecrawl"
+                        }
+                        h2 { class: "text-base font-semibold m-0 mt-0.5",
+                            "Instant Claim Check (With or Without AI)"
+                        }
+                    }
+                    div { class: "nv-seg shrink-0",
+                        button {
+                            r#type: "button",
+                            class: if smart_mode() == SmartSearchMode::DirectWeb { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
+                            onclick: move |_| smart_mode.set(SmartSearchMode::DirectWeb),
+                            "Without AI (0 tokens)"
+                        }
+                        button {
+                            r#type: "button",
+                            class: if smart_mode() == SmartSearchMode::AiSynthesized { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
+                            onclick: move |_| smart_mode.set(SmartSearchMode::AiSynthesized),
+                            "With AI Synthesis"
+                        }
+                    }
+                }
+
+                form {
+                    class: "flex flex-col sm:flex-row gap-2.5",
+                    onsubmit: move |evt| {
+                        evt.prevent_default();
+                        let q = smart_query().trim().to_string();
+                        if q.is_empty() || smart_busy() {
+                            return;
+                        }
+                        let mode = smart_mode();
+                        smart_busy.set(true);
+                        spawn(async move {
+                            match smart_web_check(q, mode).await {
+                                Ok(res) => {
+                                    smart_result.set(Some(res));
+                                }
+                                Err(e) => ui.notify_error(e.to_string()),
+                            }
+                            smart_busy.set(false);
+                        });
+                    },
+                    input {
+                        class: "nv-input flex-1 text-xs",
+                        placeholder: "Enter any factual claim or topic to verify live against Wikipedia, Crossref, DuckDuckGo & Firecrawl…",
+                        value: "{smart_query}",
+                        oninput: move |e| smart_query.set(e.value()),
+                    }
+                    button {
+                        r#type: "submit",
+                        class: "nv-btn nv-btn-primary shrink-0",
+                        disabled: smart_busy() || smart_query().trim().is_empty(),
+                        if smart_busy() {
+                            "Searching Web…"
+                        } else if smart_mode() == SmartSearchMode::DirectWeb {
+                            "Search Without AI"
+                        } else {
+                            "Search With AI"
+                        }
+                    }
+                }
+
+                if let Some(res) = smart_result.read().clone() {
+                    {
+                        let conf_pct = (res.confidence * 100.0).round() as i32;
+                        let mode_lbl = if res.mode == SmartSearchMode::DirectWeb {
+                            "Direct Web (No AI)"
+                        } else {
+                            "AI + Web Synthesis"
+                        };
+                        let res_save = res.clone();
+                        rsx! {
+                            div { class: "nv-glass-subtle p-4 flex flex-col gap-3",
+                                div { class: "flex flex-wrap items-center justify-between gap-2",
+                                    div { class: "flex flex-wrap items-center gap-2",
+                                        VerdictBadge { verdict: res.verdict }
+                                        span { class: "nv-mono text-xs", style: "color: var(--nv-text-muted);",
+                                            "{conf_pct}% confidence · {mode_lbl} · {res.provider_name}/{res.model_name}"
+                                        }
+                                    }
+                                    button {
+                                        r#type: "button",
+                                        class: "nv-btn nv-btn-sm",
+                                        onclick: move |_| {
+                                            let r = res_save.clone();
+                                            spawn(async move {
+                                                let cites_md = r
+                                                    .citations
+                                                    .iter()
+                                                    .map(|c| format!("- [{}]({}) — {}", c.title, c.url, c.snippet))
+                                                    .collect::<Vec<_>>()
+                                                    .join("\n");
+                                                let content = format!(
+                                                    "# {}\n\n**Verdict:** {} ({:.0}% confidence via {})\n\n{}\n\n## Sources\n{}",
+                                                    r.query,
+                                                    r.verdict.as_str(),
+                                                    r.confidence * 100.0,
+                                                    r.provider_name,
+                                                    r.rationale,
+                                                    cites_md
+                                                );
+                                                match create_knowledge_item(CreateKnowledgeInput {
+                                                    title: r.query.chars().take(90).collect(),
+                                                    content,
+                                                    source_kind: SourceKind::Note,
+                                                    source_url: r.citations.first().map(|c| c.url.clone()),
+                                                    source_label: Some("Smart Web Check".into()),
+                                                    tags: vec!["web-check".into()],
+                                                }).await {
+                                                    Ok(_) => {
+                                                        items_res.restart();
+                                                        ui.bump_vault();
+                                                        ui.notify("Saved Smart Web Check as a note in your vault");
+                                                    }
+                                                    Err(e) => ui.notify_error(e.to_string()),
+                                                }
+                                            });
+                                        },
+                                        "+ Save as Note"
+                                    }
+                                }
+                                p { class: "text-sm m-0 leading-relaxed", "{res.rationale}" }
+                                if !res.citations.is_empty() {
+                                    div { class: "grid grid-cols-1 md:grid-cols-2 gap-2",
+                                        for c in &res.citations {
+                                            a {
+                                                key: "{c.url}",
+                                                href: "{c.url}",
+                                                target: "_blank",
+                                                rel: "noopener noreferrer",
+                                                class: "rounded-xl border px-3 py-2.5 flex flex-col gap-1 no-underline text-inherit",
+                                                style: "border-color: var(--nv-border); background: var(--nv-glass);",
+                                                span { class: "text-xs font-semibold truncate", style: "color: var(--nv-accent);",
+                                                    "{c.title} ↗"
+                                                }
+                                                span { class: "text-[0.72rem] line-clamp-2", style: "color: var(--nv-text-secondary);",
+                                                    "{c.snippet}"
+                                                }
+                                                span { class: "text-[0.68rem] nv-mono truncate opacity-60", "{c.url}" }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // Launch Controls: Single Item OR Whole Topic
             section { class: "grid grid-cols-1 lg:grid-cols-2 gap-4",
                 div { class: "nv-glass p-5 flex flex-col gap-3",
-                    h2 { class: "text-sm font-semibold m-0", "Verify a Knowledge Item" }
+                    div { class: "flex flex-wrap items-center justify-between gap-2",
+                        h2 { class: "text-sm font-semibold m-0", "Verify a Knowledge Item" }
+                        div { class: "nv-seg",
+                            button {
+                                r#type: "button",
+                                class: if !item_use_ai() { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
+                                onclick: move |_| item_use_ai.set(false),
+                                "Without AI"
+                            }
+                            button {
+                                r#type: "button",
+                                class: if item_use_ai() { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
+                                onclick: move |_| item_use_ai.set(true),
+                                "With AI"
+                            }
+                        }
+                    }
                     div { class: "flex flex-col sm:flex-row gap-2.5",
                         select {
                             class: "nv-select flex-1 text-xs",

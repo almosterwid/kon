@@ -15,7 +15,8 @@ pub fn Navbar() -> Element {
     let nav = use_navigator();
     let mut mobile_open = use_signal(|| false);
 
-    let is_dark = ui.is_dark();
+    let theme_label = ui.theme_label();
+    let theme_attr = ui.theme_attr();
     let reduced = *ui.reduced_motion.read();
     let user_opt = ui.current_user.read().clone();
     let active_job = ui
@@ -26,10 +27,10 @@ pub fn Navbar() -> Element {
         .cloned();
 
     let toggle_theme = move |_| {
-        let next = if ui.is_dark() {
-            ThemePreference::Light
-        } else {
-            ThemePreference::Midnight
+        let next = match ui.theme_attr() {
+            "midnight" => ThemePreference::Cyberpunk,
+            "cyberpunk" => ThemePreference::Light,
+            _ => ThemePreference::Midnight,
         };
         ui.theme.set(next);
         let rm = *ui.reduced_motion.read();
@@ -101,6 +102,7 @@ pub fn Navbar() -> Element {
                     Link { to: Route::Collection { edit: None }, class: link_cls(matches!(route, Route::Collection { .. })), "Collection" }
                     Link { to: Route::Graph { node: None, q: None }, class: link_cls(matches!(route, Route::Graph { .. })), "Graph" }
                     Link { to: Route::Verify { item: None }, class: link_cls(matches!(route, Route::Verify { .. })), "Verify" }
+                    Link { to: Route::Assistant {}, class: link_cls(matches!(route, Route::Assistant {})), "Assistant" }
                     Link { to: Route::Settings {}, class: link_cls(matches!(route, Route::Settings {})), "Settings" }
                 }
 
@@ -135,18 +137,22 @@ pub fn Navbar() -> Element {
                         }
                     }
 
-                    // Theme Toggle (Light / Midnight)
+                    // Theme Cycle (Midnight → Cyberpunk → Light)
                     button {
                         r#type: "button",
                         class: "nv-btn nv-btn-sm",
-                        title: if is_dark { "Switch to Light theme" } else { "Switch to Midnight theme" },
-                        "aria-label": "Toggle color theme",
+                        title: "Cycle theme: Midnight → Yellow Cyberpunk → Light",
+                        "aria-label": "Cycle color theme",
                         onclick: toggle_theme,
-                        if is_dark {
-                            span { class: "text-xs", "Midnight" }
-                        } else {
-                            span { class: "text-xs", "Light" }
+                        span {
+                            class: "nv-dot",
+                            style: match theme_attr {
+                                "cyberpunk" => "background: #fcee0a;",
+                                "light" => "background: #2563eb;",
+                                _ => "background: #5b93ff;",
+                            },
                         }
+                        span { class: "text-xs", "{theme_label}" }
                     }
 
                     if let Some(user) = user_opt {
@@ -185,6 +191,7 @@ pub fn Navbar() -> Element {
                     Link { to: Route::Collection { edit: None }, class: link_cls(matches!(route, Route::Collection { .. })), onclick: move |_| mobile_open.set(false), "Collection" }
                     Link { to: Route::Graph { node: None, q: None }, class: link_cls(matches!(route, Route::Graph { .. })), onclick: move |_| mobile_open.set(false), "Knowledge Graph" }
                     Link { to: Route::Verify { item: None }, class: link_cls(matches!(route, Route::Verify { .. })), onclick: move |_| mobile_open.set(false), "Fact Verification" }
+                    Link { to: Route::Assistant {}, class: link_cls(matches!(route, Route::Assistant {})), onclick: move |_| mobile_open.set(false), "Kon Assistant" }
                     Link { to: Route::Settings {}, class: link_cls(matches!(route, Route::Settings {})), onclick: move |_| mobile_open.set(false), "AI & Firecrawl Settings" }
                     Link { to: Route::Auth {}, class: link_cls(matches!(route, Route::Auth {})), onclick: move |_| mobile_open.set(false), "Account" }
                 }

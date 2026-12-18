@@ -4,8 +4,8 @@ use chrono::Utc;
 use neurovault_ai_providers::LlmProvider;
 use neurovault_core::{
     events::{DomainEvent, EventBus},
-    AppResult, ClaimVerdict, KnowledgeItem, ReviewDecision, VerificationClaim, VerificationRun,
-    VerificationStatus,
+    AppResult, ClaimVerdict, KnowledgeItem, ReviewDecision, SmartSearchMode, SmartWebCheckResult,
+    VerificationClaim, VerificationRun, VerificationStatus,
 };
 use neurovault_firecrawl::WebEvidenceClient;
 use neurovault_knowledge::KnowledgeService;
@@ -117,11 +117,11 @@ impl VerificationService {
         let provider_name = llm
             .as_ref()
             .map(|p| p.provider_name().to_string())
-            .unwrap_or_else(|| "heuristic-local".to_string());
+            .unwrap_or_else(|| "direct-web".to_string());
         let model_name = llm
             .as_ref()
             .map(|p| p.model_name().to_string())
-            .unwrap_or_else(|| "extractive-v1".to_string());
+            .unwrap_or_else(|| "no-ai-lexical".to_string());
 
         let run = VerificationRun {
             id: run_id,
@@ -163,6 +163,69 @@ impl VerificationService {
         });
 
         Ok(run)
+    }
+
+    /// Runs an on-demand Smart Web Search check for any free-form claim or question,
+    /// either WITHOUT AI (`SmartSearchMode::DirectWeb`, zero LLM tokens) or WITH AI
+    /// (`SmartSearchMode::AiSynthesized`, combining live web evidence with the configured model).
+    pub async fn smart_web_check(
+        &self,
+        query: &str,
+        mode: SmartSearchMode,
+        llm: Option<Arc<dyn LlmProvider>>,
+        web_client: Arc<dyn WebEvidenceClient>,
+    ) -> AppResult<SmartWebCheckResult> {
+        let clean = query.trim();
+        if clean.len() < 4 {
+            return Err(neurovault_core::AppError::validation(
+                "Enter at least 4 characters to search and verify.",
+            ));
+        }
+
+        let effective_llm = match mode {
+            SmartSearchMode::DirectWeb => None,
+            SmartSearchMode::AiSynthesized => llm,
+        };
+        let llm_ref = effective_llm.as_deref();
+
+        let queries = generate_search_queries(clean, llm_ref).await?;
+        let mut evidence = Vec::new();
+        for q in queries.iter().take(2) {
+            if let Ok(mut found) = web_client.search(q, 5).await {
+                evidence.append(&mut found);
+            }
+        }
+        // Always include a direct search for the raw query if sub-queries yielded nothing
+        if evidence.is_empty() {
+            if let Ok(mut found) = web_client.search(clean, 5).await {
+                evidence.append(&mut found);
+            }
+        }
+
+        let eval = evaluate_claim_with_evidence(clean, &evidence, llm_ref).await?;
+        let (provider_name, model_name) = match effective_llm.as_ref() {
+            Some(p) => (p.provider_name().to_string(), p.model_name().to_string()),
+            None => (
+                "direct-web".to_string(),
+                if mode == SmartSearchMode::AiSynthesized {
+                    "web-fallback (configure LLM in Settings)".to_string()
+                } else {
+                    "smart-search (no AI)".to_string()
+                },
+            ),
+        };
+
+        Ok(SmartWebCheckResult {
+            query: clean.to_string(),
+            mode,
+            verdict: eval.verdict,
+            confidence: eval.confidence,
+            rationale: eval.rationale,
+            citations: eval.citations,
+            provider_name,
+            model_name,
+            checked_at: Utc::now(),
+        })
     }
 
     pub async fn review_claim(
@@ -373,5 +436,33 @@ mod tests {
             after_review.verification_status,
             VerificationStatus::Verified
         );
+
+        // Smart Web Search WITHOUT AI (0 LLM tokens)
+        let direct = service
+            .smart_web_check(
+                "RFC 9106 recommends Argon2id as the default password hashing mode",
+                SmartSearchMode::DirectWeb,
+                Some(Arc::new(MockLlm)),
+                Arc::new(MockFirecrawl),
+            )
+            .await
+            .expect("direct web check");
+        assert_eq!(direct.mode, SmartSearchMode::DirectWeb);
+        assert_eq!(direct.provider_name, "direct-web");
+        assert!(!direct.citations.is_empty());
+
+        // Smart Web Search WITH AI synthesis
+        let with_ai = service
+            .smart_web_check(
+                "RFC 9106 recommends Argon2id for password hashing",
+                SmartSearchMode::AiSynthesized,
+                Some(Arc::new(MockLlm)),
+                Arc::new(MockFirecrawl),
+            )
+            .await
+            .expect("ai web check");
+        assert_eq!(with_ai.mode, SmartSearchMode::AiSynthesized);
+        assert_eq!(with_ai.provider_name, "mock-llm");
+        assert_eq!(with_ai.verdict, ClaimVerdict::Supported);
     }
 }

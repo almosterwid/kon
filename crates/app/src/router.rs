@@ -4,8 +4,8 @@ use neurovault_core::CreateKnowledgeInput;
 use crate::{
     components::{CommandPalette, Navbar},
     pages::{
-        auth::AuthPage, collection::CollectionPage, graph::GraphPage, home::HomePage,
-        settings::SettingsPage, verify::VerifyPage,
+        assistant::AssistantPage, auth::AuthPage, collection::CollectionPage, graph::GraphPage,
+        home::HomePage, settings::SettingsPage, verify::VerifyPage,
     },
     server::api::create_knowledge_item,
     state::UiState,
@@ -23,6 +23,8 @@ pub enum Route {
         Graph { node: Option<String>, q: Option<String> },
         #[route("/verify?:item")]
         Verify { item: Option<String> },
+        #[route("/assistant")]
+        Assistant {},
         #[route("/settings")]
         Settings {},
         #[route("/auth")]
@@ -47,6 +49,11 @@ fn Graph(node: Option<String>, q: Option<String>) -> Element {
 #[component]
 fn Verify(item: Option<String>) -> Element {
     rsx! { VerifyPage { item } }
+}
+
+#[component]
+fn Assistant() -> Element {
+    rsx! { AssistantPage {} }
 }
 
 #[component]

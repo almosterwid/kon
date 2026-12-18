@@ -1,3 +1,4 @@
+pub mod assistant;
 pub mod auth;
 pub mod collection;
 pub mod graph;
