@@ -2883,14 +2883,20 @@ name = "neurovault-storage"
 version = "0.1.0"
 dependencies = [
  "argon2",
+ "async-trait",
  "chrono",
+ "hex",
+ "hmac",
  "neurovault-core",
  "rand 0.8.8",
+ "reqwest",
  "serde",
  "serde_json",
+ "sha2",
  "sqlx",
  "tokio",
  "tracing",
+ "url",
  "uuid",
 ]
 

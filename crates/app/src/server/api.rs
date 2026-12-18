@@ -1,9 +1,10 @@
 use dioxus::prelude::*;
 use neurovault_core::{
     BackgroundJobStatus, BacklinkInfo, ClaimVerdict, CreateKnowledgeInput, EngineStatus,
-    GraphConversionResult, KnowledgeGraphSnapshot, KnowledgeItem, ProviderConfigPublic,
-    ProviderKind, ProviderTestResult, ReviewDecision, SaveProviderConfigInput, ThemePreference,
-    UpdateKnowledgeInput, UserProfile, VaultStats, VerificationClaim, VerificationRun,
+    FileAttachmentInfo, GraphConversionResult, KnowledgeGraphSnapshot, KnowledgeItem,
+    ProviderConfigPublic, ProviderKind, ProviderTestResult, ReviewDecision,
+    SaveProviderConfigInput, ThemePreference, UpdateKnowledgeInput, UserProfile, UserStorageQuota,
+    VaultStats, VerificationClaim, VerificationRun,
 };
 use uuid::Uuid;
 
@@ -213,9 +214,38 @@ pub async fn update_knowledge_item(
 pub async fn delete_knowledge_item(item_id: Uuid) -> Result<(), ServerFnError> {
     let state = helpers::app_state()?;
     let uid = helpers::active_vault_user_id().await?;
+    // Delete attachment metadata + reference-counted S3 blobs BEFORE deleting the note
+    // (otherwise ON DELETE CASCADE removes rows before we can read object keys).
+    state
+        .attachments
+        .delete_for_item(uid, item_id)
+        .await
+        .map_err(|e| ServerFnError::new(e.to_string()))?;
     state
         .knowledge
         .delete(uid, item_id)
+        .await
+        .map_err(|e| ServerFnError::new(e.to_string()))
+}
+
+#[server]
+pub async fn get_user_storage_quota() -> Result<UserStorageQuota, ServerFnError> {
+    let state = helpers::app_state()?;
+    let uid = helpers::active_vault_user_id().await?;
+    state
+        .attachments
+        .quota_for_user(uid)
+        .await
+        .map_err(|e| ServerFnError::new(e.to_string()))
+}
+
+#[server]
+pub async fn list_user_attachments() -> Result<Vec<FileAttachmentInfo>, ServerFnError> {
+    let state = helpers::app_state()?;
+    let uid = helpers::active_vault_user_id().await?;
+    state
+        .attachments
+        .list_for_user(uid)
         .await
         .map_err(|e| ServerFnError::new(e.to_string()))
 }
@@ -283,6 +313,12 @@ pub async fn import_file_payload(
         .decode(base64_data.trim())
         .map_err(|e| ServerFnError::new(format!("Invalid file encoding: {e}")))?;
 
+    state
+        .attachments
+        .check_upload_quota(uid, &filename, bytes.len() as i64)
+        .await
+        .map_err(|e| ServerFnError::new(e.to_string()))?;
+
     let mut job = state
         .jobs
         .create(
@@ -307,8 +343,9 @@ pub async fn import_file_payload(
 
     let total = payload.notes.len().max(1);
     let mut created_count = 0usize;
+    let mut first_item_id: Option<Uuid> = None;
     for (idx, note) in payload.notes.into_iter().enumerate() {
-        let pct = (20 + ((idx * 75) / total)).min(95) as u8;
+        let pct = (20 + ((idx * 70) / total)).min(90) as u8;
         let _ = state
             .jobs
             .update(
@@ -334,18 +371,60 @@ pub async fn import_file_payload(
             )
             .await
             .map_err(|e| ServerFnError::new(e.to_string()))?;
+        if first_item_id.is_none() {
+            first_item_id = Some(item.id);
+        }
         let _ = state.graph.sync_item_links(&item).await;
         created_count += 1;
     }
 
+    let mut archived_original = false;
+    if let Some(item_id) = first_item_id {
+        if state.attachments.is_object_storage_enabled()
+            && neurovault_storage::AttachmentService::is_binary_archive_candidate(&filename)
+        {
+            let _ = state
+                .jobs
+                .update(
+                    &mut job,
+                    "running",
+                    94,
+                    format!(
+                        "Archiving original file to {}",
+                        state.attachments.provider_label()
+                    ),
+                )
+                .await;
+            match state
+                .attachments
+                .store_attachment(uid, item_id, &filename, &bytes)
+                .await
+            {
+                Ok(Some(_)) => archived_original = true,
+                Ok(None) => {}
+                Err(e) => {
+                    let _ = state
+                        .jobs
+                        .update(&mut job, "failed", 100, e.to_string())
+                        .await;
+                    return Err(ServerFnError::new(e.to_string()));
+                }
+            }
+        }
+    }
+
+    let finish_msg = if archived_original {
+        format!(
+            "Imported {created_count} item(s) from {filename} (original archived in {})",
+            state.attachments.provider_label()
+        )
+    } else {
+        format!("Imported {created_count} item(s) from {filename}")
+    };
+
     let _ = state
         .jobs
-        .update(
-            &mut job,
-            "completed",
-            100,
-            format!("Imported {created_count} item(s) from {filename}"),
-        )
+        .update(&mut job, "completed", 100, finish_msg)
         .await;
 
     Ok(created_count)

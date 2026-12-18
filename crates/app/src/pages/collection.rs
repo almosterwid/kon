@@ -1,7 +1,12 @@
+use std::collections::HashMap;
+
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use dioxus::html::HasFileData;
 use dioxus::prelude::*;
-use neurovault_core::{CreateKnowledgeInput, KnowledgeItem, SourceKind, UpdateKnowledgeInput};
+use neurovault_core::{
+    CreateKnowledgeInput, FileAttachmentInfo, KnowledgeItem, SourceKind, UpdateKnowledgeInput,
+    UserStorageQuota,
+};
 use uuid::Uuid;
 
 use crate::{
@@ -9,10 +14,21 @@ use crate::{
     router::Route,
     server::api::{
         capture_url_item, convert_item_to_graph, create_knowledge_item, delete_knowledge_item,
-        import_file_payload, list_knowledge_items, update_knowledge_item,
+        get_user_storage_quota, import_file_payload, list_knowledge_items, list_user_attachments,
+        update_knowledge_item,
     },
     state::UiState,
 };
+
+fn format_bytes(bytes: i64) -> String {
+    if bytes >= 1024 * 1024 {
+        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+    } else if bytes >= 1024 {
+        format!("{:.0} KB", bytes as f64 / 1024.0)
+    } else {
+        format!("{bytes} B")
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ViewMode {
@@ -116,11 +132,38 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
         let _rev = *ui.vault_revision.read();
         list_knowledge_items().await
     });
+    let mut quota_res = use_resource(move || async move {
+        let _rev = *ui.vault_revision.read();
+        get_user_storage_quota().await
+    });
+    let mut attachments_res = use_resource(move || async move {
+        let _rev = *ui.vault_revision.read();
+        list_user_attachments().await
+    });
+
     let items: Vec<KnowledgeItem> = items_res
         .read()
         .as_ref()
         .and_then(|r| r.as_ref().ok())
         .cloned()
+        .unwrap_or_default();
+    let quota: Option<UserStorageQuota> = quota_res
+        .read()
+        .as_ref()
+        .and_then(|r| r.as_ref().ok())
+        .cloned();
+    let attachments_by_item: HashMap<Uuid, FileAttachmentInfo> = attachments_res
+        .read()
+        .as_ref()
+        .and_then(|r| r.as_ref().ok())
+        .map(|list| {
+            let mut map = HashMap::with_capacity(list.len());
+            for att in list {
+                map.entry(att.knowledge_item_id)
+                    .or_insert_with(|| att.clone());
+            }
+            map
+        })
         .unwrap_or_default();
 
     let mut search_q = use_signal(String::new);
@@ -449,6 +492,12 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
         if files.is_empty() {
             return;
         }
+        let max_file_bytes = quota_res
+            .read()
+            .as_ref()
+            .and_then(|r| r.as_ref().ok())
+            .map(|q| q.max_file_bytes)
+            .unwrap_or(5 * 1024 * 1024);
         importing_file.set(true);
         spawn(async move {
             let mut total_imported = 0usize;
@@ -456,6 +505,13 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                 let name = file.name();
                 match file.read_bytes().await {
                     Ok(bytes) => {
+                        if bytes.len() as i64 > max_file_bytes {
+                            ui.notify_error(format!(
+                                "{name}: exceeds the {} per-file upload limit.",
+                                format_bytes(max_file_bytes)
+                            ));
+                            continue;
+                        }
                         let encoded = BASE64.encode(bytes.as_ref());
                         match import_file_payload(name.clone(), encoded).await {
                             Ok(count) => total_imported += count,
@@ -469,6 +525,8 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
             if total_imported > 0 {
                 show_capture.set(false);
                 items_res.restart();
+                quota_res.restart();
+                attachments_res.restart();
                 ui.notify(format!("Imported {total_imported} item(s) into vault"));
             }
         });
@@ -524,8 +582,21 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
             header { class: "nv-glass p-6 sm:p-7 flex flex-col gap-5",
                 div { class: "flex flex-col lg:flex-row lg:items-end justify-between gap-4",
                     div {
-                        div { class: "nv-mono text-[0.72rem] uppercase tracking-[0.14em]", style: "color: var(--nv-text-muted);",
-                            "Knowledge Collection · {items.len()} Items"
+                        div { class: "flex flex-wrap items-center gap-2.5",
+                            span { class: "nv-mono text-[0.72rem] uppercase tracking-[0.14em]", style: "color: var(--nv-text-muted);",
+                                "Knowledge Collection · {items.len()} Items"
+                            }
+                            if let Some(ref q) = quota {
+                                if q.object_storage_enabled {
+                                    span { class: "nv-tag nv-mono text-[0.68rem]",
+                                        "{q.provider_label} · {format_bytes(q.used_bytes)} / {format_bytes(q.max_bytes)} · {q.attachment_count}/{q.max_attachments} files"
+                                    }
+                                } else {
+                                    span { class: "nv-tag nv-mono text-[0.68rem]",
+                                        "Max {format_bytes(q.max_file_bytes)}/file · Text-only mode"
+                                    }
+                                }
+                            }
                         }
                         h1 { class: "nv-serif text-3xl sm:text-4xl m-0 mt-1",
                             "Notes, Sources & Documents"
@@ -870,6 +941,16 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                 p { class: "text-xs m-0", style: "color: var(--nv-text-secondary);",
                                     "Import Obsidian Markdown files (with YAML frontmatter & [[wikilinks]]), Obsidian .zip vaults, plain text (.txt), PDF (.pdf), Word (.docx), HTML (.html), CSV (.csv), or JSON graph bundles (.json). You can also drag and drop files anywhere on this page."
                                 }
+                                if let Some(ref q) = quota {
+                                    div { class: "text-[0.72rem] nv-mono flex flex-wrap items-center gap-2", style: "color: var(--nv-text-muted);",
+                                        span { "Limit: {format_bytes(q.max_file_bytes)} per file" }
+                                        if q.object_storage_enabled {
+                                            span { "· Originals (.pdf, .docx, .zip) archived to {q.provider_label} ({format_bytes(q.used_bytes)} / {format_bytes(q.max_bytes)})" }
+                                        } else {
+                                            span { "· Text extracted into database (configure Backblaze B2 / S3 env vars to archive original binaries)" }
+                                        }
+                                    }
+                                }
                                 label {
                                     class: "rounded-2xl border border-dashed p-8 text-center cursor-pointer flex flex-col items-center gap-2 transition-colors",
                                     style: "border-color: var(--nv-border-strong); background: var(--nv-glass-subtle);",
@@ -974,6 +1055,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                             let item_edit = item.clone();
                             let item_delete = item.clone();
                             let item_id = item.id;
+                            let item_attachment = attachments_by_item.get(&item_id).cloned();
                             let is_converting = converting_id() == Some(item_id);
                             let date_str = item.updated_at.format("%b %d, %Y").to_string();
                             let source_txt = item
@@ -1053,6 +1135,16 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                                 class: "nv-btn nv-btn-sm",
                                                 "Verify"
                                             }
+                                            if let Some(ref att) = item_attachment {
+                                                a {
+                                                    href: "/api/attachments/{att.id}/download",
+                                                    target: "_blank",
+                                                    rel: "noopener noreferrer",
+                                                    class: "nv-btn nv-btn-sm nv-btn-ghost no-underline",
+                                                    title: "Download original {att.original_filename}",
+                                                    "Original ↓"
+                                                }
+                                            }
                                             button {
                                                 r#type: "button",
                                                 class: "nv-btn nv-btn-sm nv-btn-ghost",
@@ -1068,6 +1160,8 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                                         match delete_knowledge_item(item_id).await {
                                                             Ok(()) => {
                                                                 items_res.restart();
+                                                                quota_res.restart();
+                                                                attachments_res.restart();
                                                                 ui.notify_with_undo(
                                                                     format!("Deleted \"{}\"", backup.title),
                                                                     backup,
@@ -1183,6 +1277,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
             if let Some(read_item) = reading_item.read().clone() {
                 {
                     let read_id = read_item.id;
+                    let read_attachment = attachments_by_item.get(&read_id).cloned();
                     let edit_clone = read_item.clone();
                     let date_str = read_item.updated_at.format("%b %d, %Y · %H:%M UTC").to_string();
                     rsx! {
@@ -1252,6 +1347,15 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                         class: "nv-btn nv-btn-sm",
                                         onclick: move |_| reading_item.set(None),
                                         "Check Facts"
+                                    }
+                                    if let Some(ref att) = read_attachment {
+                                        a {
+                                            href: "/api/attachments/{att.id}/download",
+                                            target: "_blank",
+                                            rel: "noopener noreferrer",
+                                            class: "nv-btn nv-btn-sm no-underline",
+                                            "Download Original ({format_bytes(att.size_bytes)})"
+                                        }
                                     }
                                 }
 

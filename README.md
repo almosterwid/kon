@@ -93,6 +93,28 @@ DATABASE_URL=postgres://neurovault:neurovault@localhost:5432/neurovault
 
 On startup, `neurovault-storage` automatically detects `postgres://` and applies the PostgreSQL migrations under `crates/storage/migrations/postgres/`.
 
+### S3-Compatible Object Storage (IDrive e2, Backblaze B2, Cloudflare R2, MinIO)
+
+By default, Kon extracts text from uploaded documents and stores notes directly in PostgreSQL/SQLite. To also archive original binary files (`.pdf`, `.docx`, `.zip`) with **SHA-256 deduplication**, **per-user quotas**, **reference-counted garbage collection**, and **direct presigned downloads** (bypassing server RAM), set these environment variables:
+
+```env
+# Example: IDrive e2 (copy your bucket's exact endpoint from the IDrive e2 console)
+S3_ENDPOINT=https://your-region-endpoint.idrivee2.com
+S3_BUCKET=kon-files
+S3_REGION=us-east-1
+S3_ACCESS_KEY_ID=your-access-key-id
+S3_SECRET_ACCESS_KEY=your-secret-access-key
+
+# Optional quotas (defaults shown)
+MAX_UPLOAD_MB=5
+MAX_USER_STORAGE_MB=50
+MAX_USER_ATTACHMENTS=25
+```
+
+- **Backblaze B2**: Set `S3_ENDPOINT=https://s3.<region>.backblazeb2.com` (Kon automatically detects `S3_REGION` from Backblaze B2 endpoints if omitted).
+- **Cloudflare R2**: Set `S3_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com` (`S3_REGION` auto-detects as `auto`).
+- **Migrating between S3 providers later**: Because objects are content-addressed under `blobs/<sha256>`, switching providers only requires syncing the bucket with `rclone copy old_s3:kon-files new_s3:kon-files` and updating the 5 `S3_*` environment variables.
+
 ---
 
 ## Docker & Optional Services

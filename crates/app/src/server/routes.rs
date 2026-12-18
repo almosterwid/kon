@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::{Query, State},
+    extract::{Path, Query, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
     response::{IntoResponse, Redirect, Response},
     routing::get,
@@ -26,6 +26,7 @@ pub fn api_router(state: Arc<AppState>) -> Router {
         .route("/api/export/pdf", get(download_pdf))
         .route("/api/export/graph.svg", get(download_graph_svg))
         .route("/api/export/graph.png", get(download_graph_png))
+        .route("/api/attachments/{id}/download", get(download_attachment))
         .route("/api/auth/google", get(google_oauth_start))
         .route("/api/auth/google/callback", get(google_oauth_callback))
         .with_state(state)
@@ -198,6 +199,22 @@ async fn download_graph_png(
     let png = export_graph_png(&graph, dark)
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     Ok(file_response("image/png", "kon-graph.png", png))
+}
+
+async fn download_attachment(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(attachment_id): Path<Uuid>,
+) -> Response {
+    let uid = resolve_effective_user_id(&state, &headers).await;
+    match state.attachments.presign_download(uid, attachment_id).await {
+        Ok(url) => Redirect::temporary(&url).into_response(),
+        Err(e) => {
+            let status =
+                StatusCode::from_u16(e.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+            (status, e.to_string()).into_response()
+        }
+    }
 }
 
 async fn google_oauth_start(State(state): State<Arc<AppState>>) -> Response {

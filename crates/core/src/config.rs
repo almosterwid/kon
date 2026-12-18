@@ -15,6 +15,14 @@ pub struct AppConfig {
     pub google_client_secret: Option<String>,
     pub google_redirect_uri: Option<String>,
     pub llm_requests_per_minute: u32,
+    pub s3_endpoint: String,
+    pub s3_bucket: Option<String>,
+    pub s3_region: String,
+    pub s3_access_key_id: Option<String>,
+    pub s3_secret_access_key: Option<String>,
+    pub max_upload_bytes: i64,
+    pub max_user_storage_bytes: i64,
+    pub max_user_attachments: i64,
 }
 
 impl AppConfig {
@@ -57,6 +65,46 @@ impl AppConfig {
             .and_then(|v| v.parse::<u32>().ok())
             .unwrap_or(30);
 
+        let s3_endpoint = env::var("S3_ENDPOINT")
+            .ok()
+            .map(|v| v.trim().trim_end_matches('/').to_string())
+            .filter(|v| !v.is_empty())
+            .unwrap_or_default();
+        let s3_bucket = env::var("S3_BUCKET")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty());
+        let s3_region = env::var("S3_REGION")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())
+            .or_else(|| infer_s3_region(&s3_endpoint))
+            .unwrap_or_else(|| "us-east-1".to_string());
+        let s3_access_key_id = env::var("S3_ACCESS_KEY_ID")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty());
+        let s3_secret_access_key = env::var("S3_SECRET_ACCESS_KEY")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty());
+
+        let max_upload_mb = env::var("MAX_UPLOAD_MB")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(5)
+            .clamp(1, 12);
+        let max_user_storage_mb = env::var("MAX_USER_STORAGE_MB")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(50)
+            .clamp(5, 5_000);
+        let max_user_attachments = env::var("MAX_USER_ATTACHMENTS")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(25)
+            .clamp(5, 1_000);
+
         Self {
             database_url,
             bind_addr,
@@ -71,6 +119,14 @@ impl AppConfig {
             google_client_secret,
             google_redirect_uri,
             llm_requests_per_minute,
+            s3_endpoint,
+            s3_bucket,
+            s3_region,
+            s3_access_key_id,
+            s3_secret_access_key,
+            max_upload_bytes: max_upload_mb * 1024 * 1024,
+            max_user_storage_bytes: max_user_storage_mb * 1024 * 1024,
+            max_user_attachments,
         }
     }
 
@@ -79,4 +135,58 @@ impl AppConfig {
             && self.google_client_secret.is_some()
             && self.google_redirect_uri.is_some()
     }
+
+    pub fn s3_configured(&self) -> bool {
+        !self.s3_endpoint.is_empty()
+            && self.s3_bucket.is_some()
+            && self.s3_access_key_id.is_some()
+            && self.s3_secret_access_key.is_some()
+    }
+
+    pub fn s3_provider_label(&self) -> String {
+        let ep = self.s3_endpoint.to_ascii_lowercase();
+        if ep.contains("idrivee2") {
+            "IDrive e2".to_string()
+        } else if ep.contains("backblazeb2.com") {
+            "Backblaze B2".to_string()
+        } else if ep.contains("r2.cloudflarestorage.com") {
+            "Cloudflare R2".to_string()
+        } else if ep.contains("storjshare.io") {
+            "Storj".to_string()
+        } else if ep.contains("tigris") {
+            "Tigris".to_string()
+        } else if ep.contains("oraclecloud.com") {
+            "Oracle OCI".to_string()
+        } else if !ep.is_empty() {
+            "S3 Storage".to_string()
+        } else {
+            "Database (Text-only)".to_string()
+        }
+    }
+}
+
+/// Automatically derives the S3 region from well-known endpoints (such as Backblaze B2
+/// `https://s3.us-west-004.backblazeb2.com` -> `us-west-004` or Cloudflare R2 -> `auto`)
+/// when `S3_REGION` is omitted.
+pub fn infer_s3_region(endpoint: &str) -> Option<String> {
+    let lower = endpoint.trim().to_ascii_lowercase();
+    let host = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"))
+        .unwrap_or(&lower)
+        .split('/')
+        .next()
+        .unwrap_or("");
+    let host = host.split(':').next().unwrap_or(host);
+
+    if host.ends_with(".backblazeb2.com") {
+        let parts: Vec<&str> = host.split('.').collect();
+        if parts.len() >= 4 && parts[0] == "s3" {
+            return Some(parts[1].to_string());
+        }
+    }
+    if host.ends_with(".r2.cloudflarestorage.com") {
+        return Some("auto".to_string());
+    }
+    None
 }

@@ -429,3 +429,25 @@ pub struct EngineStatus {
     pub firecrawl_configured: bool,
     pub firecrawl_base_url: String,
 }
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FileAttachmentInfo {
+    pub id: Uuid,
+    pub knowledge_item_id: Uuid,
+    pub original_filename: String,
+    pub mime_type: String,
+    pub size_bytes: i64,
+    pub sha256: String,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct UserStorageQuota {
+    pub used_bytes: i64,
+    pub max_bytes: i64,
+    pub attachment_count: i64,
+    pub max_attachments: i64,
+    pub max_file_bytes: i64,
+    pub object_storage_enabled: bool,
+    pub provider_label: String,
+}
