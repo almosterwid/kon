@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use crate::{
     components::MarkdownPreview,
+    i18n::Lang,
     router::Route,
     server::api::{
         assistant_chat, get_engine_status, list_knowledge_items, update_user_preferences,
@@ -49,6 +50,7 @@ fn format_size(bytes: usize) -> String {
 pub fn AssistantPage() -> Element {
     let mut ui = use_context::<UiState>();
     let nav = use_navigator();
+    let lang = ui.lang();
 
     let items_res = use_resource(move || async move {
         let _rev = *ui.vault_revision.read();
@@ -81,7 +83,7 @@ pub fn AssistantPage() -> Element {
     let model_badge = if engine.llm_configured {
         engine.llm_provider.clone()
     } else {
-        "Local Smart".to_string()
+        lang.t("Local Smart", "စနစ်တွင်း စမတ်").to_string()
     };
 
     let cycle_theme = move |_| {
@@ -249,6 +251,7 @@ pub fn AssistantPage() -> Element {
         if files.is_empty() {
             return;
         }
+        let cur_lang = ui.lang();
         spawn(async move {
             for file in files {
                 let name = file.name();
@@ -256,10 +259,18 @@ pub fn AssistantPage() -> Element {
                     Ok(bytes) => {
                         let len = bytes.len();
                         if len > MAX_LOCAL_CHAT_BYTES {
-                            ui.notify_error(format!(
-                                "{name} is {} — local chat attachments are limited to 3 MB. Import larger files in Collection and use '+ Vault Note' instead.",
-                                format_size(len)
-                            ));
+                            let msg = if cur_lang.is_my() {
+                                format!(
+                                    "{name} ({}) သည် ချတ်တွင်း 3 MB ကန့်သတ်ချက်ထက် ကျော်လွန်နေပါသည်။ မှတ်စုများထဲတွင် အရင်သွင်းပြီး '+ မှတ်စုတွဲရန်' ကို သုံးပါ။",
+                                    format_size(len)
+                                )
+                            } else {
+                                format!(
+                                    "{name} is {} — local chat attachments are limited to 3 MB. Import larger files in Notes and use '+ Vault Note' instead.",
+                                    format_size(len)
+                                )
+                            };
+                            ui.notify_error(msg);
                             continue;
                         }
                         let encoded = BASE64.encode(bytes.as_ref());
@@ -276,7 +287,14 @@ pub fn AssistantPage() -> Element {
                         });
                         pending_attachments.set(cur);
                     }
-                    Err(e) => ui.notify_error(format!("Could not read {name}: {e}")),
+                    Err(e) => {
+                        let msg = if cur_lang.is_my() {
+                            format!("{name} ကို ဖတ်မရပါ: {e}")
+                        } else {
+                            format!("Could not read {name}: {e}")
+                        };
+                        ui.notify_error(msg);
+                    }
                 }
             }
         });
@@ -285,43 +303,48 @@ pub fn AssistantPage() -> Element {
     let first_note_title = items
         .first()
         .map(|it| it.title.clone())
-        .unwrap_or_else(|| "latest note".to_string());
+        .unwrap_or_else(|| lang.t("latest note", "နောက်ဆုံးမှတ်စု").to_string());
 
     let show_cloud_token_warning = copilot_mode() && engine.llm_configured && !engine.llm_is_local;
 
     rsx! {
         main { class: "nv-page-container flex flex-col gap-4 max-w-[1060px]",
             section { class: "nv-chat-shell min-h-[78vh]",
-                // Top Telemetry Header (matches reference architecture & adapts to theme)
+                // Top Telemetry Header (adapts cleanly to Midnight, Cyberpunk, and Light)
                 header { class: "nv-chat-header",
                     div { class: "flex items-center gap-2.5",
                         div { class: "nv-logo-crest", style: "width: 28px; height: 28px;",
-                            img { src: LOGO_ASSET, alt: "Kon Assistant crest" }
+                            img { src: LOGO_ASSET, alt: "Kon Assistant" }
                         }
                         div { class: "flex items-baseline gap-2",
                             span { class: "font-semibold text-sm tracking-[-0.015em]", "Kon" }
-                            span { class: "nv-mono text-[0.72rem] uppercase tracking-[0.16em]", style: "color: var(--nv-text-muted);",
-                                "ASSISTANT"
+                            span { class: "nv-mono text-[0.72rem] uppercase tracking-[0.14em]", style: "color: var(--nv-text-muted);",
+                                {lang.t("Assistant", "AI အကူ")}
                             }
                         }
                     }
 
                     div { class: "flex flex-wrap items-center gap-2",
-                        span { class: "nv-chat-pill nv-mono",
+                        span { class: "nv-chat-pill",
                             span { class: "nv-dot", style: "background: var(--nv-verified);" }
-                            "Vault "
-                            strong { style: "color: var(--nv-text);", "{items.len()} notes" }
+                            if lang.is_my() {
+                                "မှတ်စု "
+                                strong { class: "nv-mono", style: "color: var(--nv-text);", "{items.len()} ခု" }
+                            } else {
+                                "Vault "
+                                strong { class: "nv-mono", style: "color: var(--nv-text);", "{items.len()} notes" }
+                            }
                         }
                         Link {
                             to: Route::Settings {},
-                            class: "nv-chat-pill nv-mono no-underline",
-                            "Model "
-                            strong { style: "color: var(--nv-text);", "{model_badge}" }
+                            class: "nv-chat-pill no-underline",
+                            {lang.t("Model ", "မော်ဒယ် ")}
+                            strong { class: "nv-mono", style: "color: var(--nv-text);", "{model_badge}" }
                         }
                         button {
                             r#type: "button",
-                            class: "nv-chat-pill nv-mono cursor-pointer",
-                            title: "Cycle theme (Midnight → Yellow Cyberpunk → Light)",
+                            class: "nv-chat-pill cursor-pointer",
+                            title: lang.t("Switch theme: Midnight → Cyberpunk → Light", "အရောင်ပြောင်းရန်: ညအမှောင် → ဆိုက်ဘာ → အလင်း"),
                             onclick: cycle_theme,
                             span {
                                 class: "nv-dot",
@@ -331,20 +354,27 @@ pub fn AssistantPage() -> Element {
                                     _ => "background: #5b93ff;",
                                 },
                             }
-                            "Theme "
+                            {lang.t("Theme ", "အရောင် ")}
                             strong { style: "color: var(--nv-text);", "{theme_label}" }
                         }
                         button {
                             r#type: "button",
                             class: if copilot_mode() {
-                                "nv-btn nv-btn-sm nv-btn-primary nv-mono"
+                                "nv-btn nv-btn-sm nv-btn-primary"
                             } else {
-                                "nv-btn nv-btn-sm nv-mono"
+                                "nv-btn nv-btn-sm"
                             },
                             "aria-pressed": "{copilot_mode()}",
-                            title: "Let Kon Assistant create notes/nodes, connect/delete graph nodes, verify claims, and switch themes",
+                            title: lang.t(
+                                "Allow Kon Assistant to create notes, add/connect/delete graph nodes, verify claims, and switch themes",
+                                "Kon AI အကူမှ မှတ်စုဖန်တီးခြင်း၊ ဂရပ်အမှတ်ချိတ်ဆက်/ဖျက်ခြင်းနှင့် အရောင်ပြောင်းခြင်းတို့ကို အလိုအလျောက်လုပ်ပေးရန်",
+                            ),
                             onclick: move |_| copilot_mode.set(!copilot_mode()),
-                            if copilot_mode() { "Copilot: ON" } else { "Copilot: OFF" }
+                            if copilot_mode() {
+                                {lang.t("Copilot: ON", "Copilot: ဖွင့်ထား")}
+                            } else {
+                                {lang.t("Copilot: OFF", "Copilot: ပိတ်ထား")}
+                            }
                         }
                     }
                 }
@@ -357,15 +387,20 @@ pub fn AssistantPage() -> Element {
                         div { class: "flex items-center gap-2",
                             span { class: "nv-dot shrink-0", style: "background: var(--nv-disputed);" }
                             span {
-                                strong { "Cloud Token Warning: " }
-                                "Copilot Auto-Control sends vault context + action schemas on every turn, which uses more tokens on {engine.llm_provider} ({engine.llm_model}). Switch to local Ollama for zero token cost."
+                                if lang.is_my() {
+                                    strong { "Cloud Token သတိပေးချက်: " }
+                                    "Copilot ဖွင့်ထားပါက မေးခွန်းတိုင်းတွင် မှတ်စုနှင့် လုပ်ဆောင်ချက်အချက်အလက်များ ပူးတွဲပို့ရသောကြောင့် {engine.llm_provider} ({engine.llm_model}) တွင် Token ပိုသုံးနိုင်ပါသည်။ Token မကုန်စေရန် စက်တွင်း Ollama သို့ ပြောင်းသုံးနိုင်ပါသည်။"
+                                } else {
+                                    strong { "Cloud Token Warning: " }
+                                    "Copilot sends vault context and action schemas on each turn, which uses more tokens on {engine.llm_provider} ({engine.llm_model}). Switch to local Ollama for zero token cost."
+                                }
                             }
                         }
                         Link {
                             to: Route::Settings {},
-                            class: "nv-mono text-[0.72rem] no-underline shrink-0",
+                            class: "text-xs font-medium no-underline shrink-0",
                             style: "color: var(--nv-accent);",
-                            "Switch to Ollama →"
+                            {lang.t("Switch to Ollama →", "Ollama သို့ ပြောင်းရန် →")}
                         }
                     }
                 } else if copilot_mode() {
@@ -373,8 +408,13 @@ pub fn AssistantPage() -> Element {
                         class: "px-5 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs",
                         style: "background: var(--nv-accent-soft); border-color: var(--nv-border);",
                         span {
-                            strong { "Copilot Auto-Control Active: " }
-                            "Ask me to create notes or graph nodes, connect/delete nodes, verify claims, or switch themes. (Note: cloud models like Gemini/OpenAI consume extra tokens in Copilot mode.)"
+                            if lang.is_my() {
+                                strong { "Copilot အလိုအလျောက်ထိန်းချုပ်မှု ဖွင့်ထားသည်: " }
+                                "မှတ်စုနှင့် ဂရပ်အမှတ်ဖန်တီးရန်၊ အမှတ်ချိတ်ဆက်/ဖျက်ရန်၊ အချက်အလက်စစ်ရန် သို့မဟုတ် အရောင်ပြောင်းရန် တိုက်ရိုက်ခိုင်းစေနိုင်ပါသည်။ (Cloud AI မော်ဒယ်သုံးပါက Token ပိုကုန်နိုင်ပါသည်။)"
+                            } else {
+                                strong { "Copilot Auto-Control Active: " }
+                                "Ask me to create notes or graph nodes, connect or remove nodes, verify claims, or switch themes. (Cloud models consume extra tokens when Copilot is on.)"
+                            }
                         }
                     }
                 }
@@ -387,10 +427,17 @@ pub fn AssistantPage() -> Element {
                                 img { src: LOGO_ASSET, alt: "Kon Assistant" }
                             }
                             h1 { class: "nv-serif text-3xl sm:text-4xl m-0 leading-tight",
-                                "Ask your vault, verify claims, or control Kon"
+                                {lang.t(
+                                    "Ask your vault, verify claims, or control Kon",
+                                    "သင့်မှတ်စုများ မေးမြန်းပါ၊ အချက်အလက်စစ်ပါ သို့မဟုတ် Kon ကို ခိုင်းစေပါ",
+                                )}
                             }
                             p { class: "text-sm m-0 leading-relaxed", style: "color: var(--nv-text-secondary);",
-                                "Query your {items.len()} saved notes, verify assertions with live primary sources, attach local files (up to 3 MB) or any vault note, or enable Copilot Auto-Control to build and wire your knowledge graph directly."
+                                if lang.is_my() {
+                                    "သိမ်းထားသော မှတ်စု {items.len()} ခုကို မေးမြန်းနိုင်ပြီး အင်တာနက်ရင်းမြစ်များဖြင့် စစ်ဆေးနိုင်ပါသည်။ 3 MB အထိ ဖိုင်တွဲတင်နိုင်သလို မှတ်စုအားလုံးကိုလည်း အကန့်အသတ်မရှိ ပူးတွဲမေးနိုင်ပါသည်။"
+                                } else {
+                                    "Query your {items.len()} saved notes, verify claims against primary web sources, attach local files (up to 3 MB) or any vault note, or turn on Copilot to edit your graph directly."
+                                }
                             }
                         }
                     } else {
@@ -419,7 +466,7 @@ pub fn AssistantPage() -> Element {
                                             div { class: "flex-1 min-w-0 flex flex-col gap-3",
                                                 div { class: "flex flex-wrap items-center justify-between gap-2",
                                                     span {
-                                                        class: "nv-mono text-[0.72rem] font-semibold uppercase tracking-[0.14em]",
+                                                        class: "nv-mono text-[0.72rem] font-semibold uppercase tracking-[0.12em]",
                                                         style: "color: var(--nv-ember-gold);",
                                                         "{reply.kicker}"
                                                     }
@@ -428,100 +475,101 @@ pub fn AssistantPage() -> Element {
                                                     }
                                                 }
 
-                                        div { class: "text-sm leading-relaxed",
-                                            MarkdownPreview { content: reply.answer.clone() }
-                                        }
-
-                                        // Copilot Executed Actions Strip
-                                        if !reply.actions.is_empty() {
-                                            div {
-                                                class: "rounded-xl border px-3.5 py-2.5 flex flex-col gap-1.5",
-                                                style: "border-color: var(--nv-border-strong); background: var(--nv-accent-soft);",
-                                                span { class: "nv-mono text-[0.68rem] uppercase tracking-[0.12em]", style: "color: var(--nv-accent);",
-                                                    "Executed Copilot Actions"
+                                                div { class: "text-sm leading-relaxed",
+                                                    MarkdownPreview { content: reply.answer.clone() }
                                                 }
-                                                for act in &reply.actions {
-                                                    div { class: "flex items-center justify-between gap-2 text-xs",
-                                                        span { "✓ {act.summary}" }
-                                                        if let Some(tid) = act.target_id {
-                                                            Link {
-                                                                to: Route::Graph { node: Some(tid.to_string()), q: None },
-                                                                class: "nv-mono text-[0.7rem] no-underline",
-                                                                style: "color: var(--nv-accent);",
-                                                                "View in Graph →"
-                                                            }
+
+                                                // Copilot Executed Actions Strip
+                                                if !reply.actions.is_empty() {
+                                                    div {
+                                                        class: "rounded-xl border px-3.5 py-2.5 flex flex-col gap-1.5",
+                                                        style: "border-color: var(--nv-border-strong); background: var(--nv-accent-soft);",
+                                                        span { class: "text-xs font-semibold", style: "color: var(--nv-accent);",
+                                                            {lang.t("Executed Copilot Actions", "Copilot လုပ်ဆောင်ပြီးသော အချက်များ")}
                                                         }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // Claim-Level Audit Cards (exact visual structure from reference mockup)
-                                        if !reply.claims.is_empty() {
-                                            div { class: "flex flex-col gap-2.5",
-                                                for claim in &reply.claims {
-                                                    {
-                                                        let (card_cls, dot_color, lbl) = match claim.verdict {
-                                                            ClaimVerdict::Supported => (
-                                                                "nv-chat-claim-card nv-chat-claim-verified",
-                                                                "var(--nv-verified)",
-                                                                "VERIFIED",
-                                                            ),
-                                                            ClaimVerdict::Disputed => (
-                                                                "nv-chat-claim-card nv-chat-claim-disputed",
-                                                                "var(--nv-disputed)",
-                                                                "DISPUTED",
-                                                            ),
-                                                            ClaimVerdict::Unverified => (
-                                                                "nv-chat-claim-card nv-chat-claim-unverified",
-                                                                "var(--nv-unchecked)",
-                                                                "UNVERIFIED",
-                                                            ),
-                                                        };
-                                                        let checked_ts = claim.checked_at.format("%Y-%m-%d %H:%M").to_string();
-                                                        let primary_cite = claim.citations.first();
-                                                        rsx! {
-                                                            div { key: "{claim.id}", class: "{card_cls}",
-                                                                div { class: "flex items-center gap-2 nv-mono text-[0.68rem] font-semibold tracking-[0.1em]", style: "color: {dot_color};",
-                                                                    span { class: "nv-dot", style: "background: {dot_color};" }
-                                                                    "{lbl}"
-                                                                }
-                                                                p { class: "text-[0.88rem] m-0 leading-snug", style: "color: var(--nv-text);",
-                                                                    "{claim.claim_text}"
-                                                                }
-                                                                if let Some(cite) = primary_cite {
-                                                                    div { class: "flex flex-wrap items-center gap-2 text-[0.74rem] nv-mono pt-0.5",
-                                                                        a {
-                                                                            href: "{cite.url}",
-                                                                            target: "_blank",
-                                                                            rel: "noopener noreferrer",
-                                                                            class: "no-underline hover:underline truncate max-w-[340px]",
-                                                                            style: "color: var(--nv-accent);",
-                                                                            "{cite.url}"
-                                                                        }
-                                                                        span { style: "color: var(--nv-text-muted);",
-                                                                            "{cite.title.chars().take(36).collect::<String>()} · checked {checked_ts}"
-                                                                        }
-                                                                    }
-                                                                } else {
-                                                                    span { class: "text-[0.72rem] nv-mono", style: "color: var(--nv-text-muted);",
-                                                                        "{claim.rationale} · checked {checked_ts}"
+                                                        for act in &reply.actions {
+                                                            div { class: "flex items-center justify-between gap-2 text-xs",
+                                                                span { "✓ {act.summary}" }
+                                                                if let Some(tid) = act.target_id {
+                                                                    Link {
+                                                                        to: Route::Graph { node: Some(tid.to_string()), q: None },
+                                                                        class: "text-xs font-medium no-underline shrink-0",
+                                                                        style: "color: var(--nv-accent);",
+                                                                        {lang.t("View in Graph →", "ဂရပ်တွင် ကြည့်ရန် →")}
                                                                     }
                                                                 }
                                                             }
                                                         }
                                                     }
                                                 }
-                                            }
-                                        }
 
-                                        // Interactive Local Neighborhood Mini-Graph (clickable SVG)
-                                        if !reply.mini_nodes.is_empty() {
-                                            LocalNeighborhoodMiniGraph {
-                                                nodes: reply.mini_nodes.clone(),
-                                                edges: reply.mini_edges.clone(),
-                                            }
-                                        }
+                                                // Claim-Level Audit Cards (full border + soft tint per Impeccable)
+                                                if !reply.claims.is_empty() {
+                                                    div { class: "flex flex-col gap-2.5",
+                                                        for claim in &reply.claims {
+                                                            {
+                                                                let (card_cls, dot_color, lbl) = match claim.verdict {
+                                                                    ClaimVerdict::Supported => (
+                                                                        "nv-chat-claim-card nv-chat-claim-verified",
+                                                                        "var(--nv-verified)",
+                                                                        lang.t("VERIFIED", "အတည်ပြုပြီး"),
+                                                                    ),
+                                                                    ClaimVerdict::Disputed => (
+                                                                        "nv-chat-claim-card nv-chat-claim-disputed",
+                                                                        "var(--nv-disputed)",
+                                                                        lang.t("DISPUTED", "ကွဲလွဲချက်ရှိ"),
+                                                                    ),
+                                                                    ClaimVerdict::Unverified => (
+                                                                        "nv-chat-claim-card nv-chat-claim-unverified",
+                                                                        "var(--nv-unchecked)",
+                                                                        lang.t("UNVERIFIED", "အတည်မပြုနိုင်သေး"),
+                                                                    ),
+                                                                };
+                                                                let checked_ts = claim.checked_at.format("%Y-%m-%d %H:%M").to_string();
+                                                                let primary_cite = claim.citations.first();
+                                                                rsx! {
+                                                                    div { key: "{claim.id}", class: "{card_cls}",
+                                                                        div { class: "flex items-center gap-2 nv-mono text-[0.7rem] font-semibold tracking-[0.08em]", style: "color: {dot_color};",
+                                                                            span { class: "nv-dot", style: "background: {dot_color};" }
+                                                                            "{lbl}"
+                                                                        }
+                                                                        p { class: "text-[0.88rem] m-0 leading-snug", style: "color: var(--nv-text);",
+                                                                            "{claim.claim_text}"
+                                                                        }
+                                                                        if let Some(cite) = primary_cite {
+                                                                            div { class: "flex flex-wrap items-center gap-2 text-[0.74rem] nv-mono pt-0.5",
+                                                                                a {
+                                                                                    href: "{cite.url}",
+                                                                                    target: "_blank",
+                                                                                    rel: "noopener noreferrer",
+                                                                                    class: "no-underline hover:underline truncate max-w-[340px]",
+                                                                                    style: "color: var(--nv-accent);",
+                                                                                    "{cite.url}"
+                                                                                }
+                                                                                span { style: "color: var(--nv-text-muted);",
+                                                                                    "{cite.title.chars().take(36).collect::<String>()} · {checked_ts}"
+                                                                                }
+                                                                            }
+                                                                        } else {
+                                                                            span { class: "text-[0.72rem]", style: "color: var(--nv-text-muted);",
+                                                                                "{claim.rationale} · {checked_ts}"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+
+                                                // Interactive Local Neighborhood Mini-Graph (clickable SVG)
+                                                if !reply.mini_nodes.is_empty() {
+                                                    LocalNeighborhoodMiniGraph {
+                                                        nodes: reply.mini_nodes.clone(),
+                                                        edges: reply.mini_edges.clone(),
+                                                        lang,
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -531,9 +579,9 @@ pub fn AssistantPage() -> Element {
                     }
 
                     if busy() {
-                        div { class: "flex items-center gap-2.5 text-xs nv-mono pl-11", style: "color: var(--nv-text-muted);",
+                        div { class: "flex items-center gap-2.5 text-xs pl-11", style: "color: var(--nv-text-muted);",
                             span { class: "nv-dot", style: "background: var(--nv-accent);" }
-                            "Thinking & querying vault…"
+                            {lang.t("Searching vault & generating reply…", "မှတ်စုများရှာဖွေပြီး အဖြေပြင်ဆင်နေပါသည်…")}
                         }
                     }
                 }
@@ -547,14 +595,20 @@ pub fn AssistantPage() -> Element {
                             class: "nv-chip text-xs",
                             disabled: busy(),
                             onclick: move |_| dispatch_prompt("Verify my latest note".into(), true),
-                            "Verify my latest note"
+                            {lang.t("Verify my latest note", "နောက်ဆုံးမှတ်စုကို စစ်ဆေးပါ")}
                         }
                         {
                             let linked_prompt = format!("Find notes linked to [[{first_note_title}]]");
-                            let linked_lbl = format!(
-                                "Find notes linked to [[{}]]",
-                                first_note_title.chars().take(24).collect::<String>()
-                            );
+                            let short_t: String = if first_note_title.chars().count() > 22 {
+                                format!("{}…", first_note_title.chars().take(21).collect::<String>())
+                            } else {
+                                first_note_title.clone()
+                            };
+                            let linked_lbl = if lang.is_my() {
+                                format!("[[{short_t}]] နှင့် ချိတ်ထားသော မှတ်စုများ")
+                            } else {
+                                format!("Notes linked to [[{short_t}]]")
+                            };
                             rsx! {
                                 button {
                                     r#type: "button",
@@ -570,15 +624,15 @@ pub fn AssistantPage() -> Element {
                             class: "nv-chip text-xs",
                             disabled: busy(),
                             onclick: move |_| dispatch_prompt("Summarize this vault".into(), false),
-                            "Summarize this vault"
+                            {lang.t("Summarize my vault", "မှတ်စုအားလုံး အကျဉ်းချုပ်")}
                         }
                         if copilot_mode() {
                             button {
                                 r#type: "button",
-                                class: "nv-chip text-xs nv-mono",
+                                class: "nv-chip text-xs",
                                 disabled: busy(),
-                                onclick: move |_| dispatch_prompt("Create node Epistemic Graph Hub".into(), false),
-                                "Copilot: Create node"
+                                onclick: move |_| dispatch_prompt("Create node Study Hub".into(), false),
+                                {lang.t("Copilot: Create node", "Copilot: အမှတ်အသစ် ဖန်တီး")}
                             }
                         } else {
                             button {
@@ -586,7 +640,7 @@ pub fn AssistantPage() -> Element {
                                 class: "nv-chip text-xs",
                                 disabled: busy(),
                                 onclick: move |_| dispatch_prompt("What can I do in Kon?".into(), false),
-                                "What can I do in Kon?"
+                                {lang.t("What can I do in Kon?", "Kon မှာ ဘာတွေလုပ်လို့ရလဲ?")}
                             }
                         }
                     }
@@ -597,18 +651,21 @@ pub fn AssistantPage() -> Element {
                             class: "rounded-xl border p-3 flex flex-col gap-2 max-h-48 overflow-y-auto",
                             style: "border-color: var(--nv-border-strong); background: var(--nv-glass-strong);",
                             div { class: "flex items-center justify-between text-xs",
-                                span { class: "nv-mono uppercase tracking-[0.1em]", style: "color: var(--nv-text-muted);",
-                                    "Attach Note from Kon Vault"
+                                span { class: "font-medium", style: "color: var(--nv-text-muted);",
+                                    {lang.t("Attach Note from Your Vault", "သိမ်းထားသော မှတ်စုမှ ရွေးတွဲရန်")}
                                 }
                                 button {
                                     r#type: "button",
                                     class: "nv-btn nv-btn-sm nv-btn-ghost px-1.5 py-0.5",
+                                    "aria-label": lang.t("Close note picker", "မှတ်စုရွေးချယ်မှု ပိတ်ရန်"),
                                     onclick: move |_| show_vault_picker.set(false),
                                     "×"
                                 }
                             }
                             if items.is_empty() {
-                                span { class: "text-xs opacity-65", "No notes in your vault yet." }
+                                span { class: "text-xs opacity-65",
+                                    {lang.t("No notes in your vault yet.", "မှတ်စု မရှိသေးပါ။")}
+                                }
                             } else {
                                 div { class: "flex flex-wrap gap-1.5",
                                     for it in items.iter().take(20) {
@@ -673,6 +730,7 @@ pub fn AssistantPage() -> Element {
                                                 button {
                                                     r#type: "button",
                                                     class: "bg-transparent border-none text-inherit cursor-pointer p-0 opacity-75 hover:opacity-100",
+                                                    "aria-label": lang.t("Remove attachment", "တွဲထားသောဖိုင် ဖြုတ်ရန်"),
                                                     onclick: move |_| {
                                                         let next: Vec<PendingAttachment> = pending_attachments
                                                             .read()
@@ -694,7 +752,10 @@ pub fn AssistantPage() -> Element {
                         textarea {
                             class: "w-full bg-transparent border-none outline-none resize-none text-sm leading-relaxed min-h-[54px] max-h-[160px]",
                             style: "color: var(--nv-text); font-family: inherit;",
-                            placeholder: "Ask your vault, ask about Kon, or paste a claim to verify…",
+                            placeholder: lang.t(
+                                "Ask about your notes, ask how Kon works, or paste a claim to verify…",
+                                "မှတ်စုများအကြောင်း မေးပါ၊ စစ်ဆေးလိုသောအချက် ရေးပါ သို့မဟုတ် Copilot ကို ခိုင်းစေပါ…",
+                            ),
                             value: "{input_text}",
                             oninput: move |e| input_text.set(e.value()),
                             onkeydown: move |evt| {
@@ -709,8 +770,8 @@ pub fn AssistantPage() -> Element {
                             div { class: "flex flex-wrap items-center gap-1.5",
                                 label {
                                     class: "nv-btn nv-btn-sm cursor-pointer",
-                                    title: "Attach local file for chat context (maximum 3 MB)",
-                                    "+ Attach (≤3 MB)"
+                                    title: lang.t("Attach local file for chat context (max 3 MB)", "ချတ်တွင် ဖိုင်တွဲတင်ရန် (အများဆုံး 3 MB)"),
+                                    {lang.t("+ Attach (≤3 MB)", "+ ဖိုင်တွဲ (≤3 MB)")}
                                     input {
                                         r#type: "file",
                                         class: "hidden",
@@ -721,15 +782,15 @@ pub fn AssistantPage() -> Element {
                                 button {
                                     r#type: "button",
                                     class: "nv-btn nv-btn-sm",
-                                    title: "Attach any note already saved in your Kon vault",
+                                    title: lang.t("Attach any note already saved in your vault", "သိမ်းထားသော မှတ်စုများမှ ပူးတွဲရန်"),
                                     onclick: move |_| show_vault_picker.set(!show_vault_picker()),
-                                    "+ Vault Note"
+                                    {lang.t("+ Vault Note", "+ မှတ်စုတွဲရန်")}
                                 }
                                 button {
                                     r#type: "button",
                                     class: "nv-btn nv-btn-sm",
                                     disabled: busy(),
-                                    title: "Run live Smart Web Search claim audit on your message (or latest note if blank)",
+                                    title: lang.t("Verify your message (or latest note if blank) with live sources", "ရိုက်ထားသောအချက်ကို အင်တာနက်ရင်းမြစ်များဖြင့် ချက်ချင်းစစ်ဆေးရန်"),
                                     onclick: move |_| {
                                         let q = input_text().trim().to_string();
                                         let prompt = if q.is_empty() {
@@ -739,7 +800,7 @@ pub fn AssistantPage() -> Element {
                                         };
                                         dispatch_prompt(prompt, true);
                                     },
-                                    "Verify"
+                                    {lang.t("Verify", "စစ်ဆေးရန်")}
                                 }
                             }
 
@@ -747,7 +808,7 @@ pub fn AssistantPage() -> Element {
                                 button {
                                     r#type: "button",
                                     class: "nv-btn nv-btn-sm nv-mono",
-                                    title: "Open Command Palette (Ctrl+K / Cmd+K)",
+                                    title: lang.t("Open quick search (Ctrl+K / Cmd+K)", "အမြန်ရှာဖွေမှု (Ctrl+K)"),
                                     onclick: move |_| ui.command_palette_open.set(true),
                                     "⌘K"
                                 }
@@ -755,15 +816,18 @@ pub fn AssistantPage() -> Element {
                                     r#type: "submit",
                                     class: "nv-chat-send-btn",
                                     disabled: busy() || input_text().trim().is_empty(),
-                                    "aria-label": "Send message",
+                                    "aria-label": lang.t("Send message", "မက်ဆေ့ချ် ပို့ရန်"),
                                     "↑"
                                 }
                             }
                         }
                     }
 
-                    p { class: "text-[0.68rem] nv-mono text-center m-0", style: "color: var(--nv-text-muted);",
-                        "Local chat uploads capped at 3 MB · Attach unlimited vault notes directly · Answers cite live primary sources with timestamps"
+                    p { class: "text-[0.7rem] text-center m-0", style: "color: var(--nv-text-muted);",
+                        {lang.t(
+                            "Local chat uploads up to 3 MB · Attach unlimited vault notes · Answers cite live primary sources",
+                            "ချတ်တွင်း ဖိုင်အရွယ်အစား အများဆုံး 3 MB · သိမ်းထားသောမှတ်စုများကို အကန့်အသတ်မရှိ တွဲမေးနိုင်သည်",
+                        )}
                     }
                 }
             }
@@ -775,6 +839,7 @@ pub fn AssistantPage() -> Element {
 fn LocalNeighborhoodMiniGraph(
     nodes: Vec<AssistantMiniNode>,
     edges: Vec<AssistantMiniEdge>,
+    lang: Lang,
 ) -> Element {
     let nav = use_navigator();
     let count = nodes.len();
@@ -801,19 +866,25 @@ fn LocalNeighborhoodMiniGraph(
 
     rsx! {
         div { class: "nv-chat-mini-graph flex flex-col gap-2",
-            div { class: "flex items-center justify-between text-[0.68rem] nv-mono uppercase tracking-[0.12em]", style: "color: var(--nv-text-muted);",
-                span { "LOCAL NEIGHBORHOOD · {count} NODES" }
+            div { class: "flex items-center justify-between text-[0.7rem]", style: "color: var(--nv-text-muted);",
+                span {
+                    if lang.is_my() {
+                        "အနီးနား ချိတ်ဆက်မှု · အမှတ် {count} ခု"
+                    } else {
+                        "LOCAL NEIGHBORHOOD · {count} NODES"
+                    }
+                }
                 Link {
                     to: Route::Graph { node: None, q: None },
-                    class: "no-underline",
+                    class: "no-underline font-medium",
                     style: "color: var(--nv-accent);",
-                    "Open full graph →"
+                    {lang.t("Open full graph →", "ဂရပ်အပြည့် ဖွင့်ရန် →")}
                 }
             }
             svg {
                 view_box: "0 0 560 168",
                 class: "w-full h-[150px] block",
-                "aria-label": "Local knowledge graph neighborhood",
+                "aria-label": lang.t("Local knowledge graph neighborhood", "အနီးနား ဗဟုသုတဂရပ်"),
 
                 // Edges
                 for e in &edges {
@@ -881,7 +952,7 @@ fn LocalNeighborhoodMiniGraph(
                                     text_anchor: "middle",
                                     fill: "var(--nv-text-secondary)",
                                     font_size: "11",
-                                    font_family: "JetBrains Mono, monospace",
+                                    font_family: "'JetBrains Mono', 'Noto Sans Myanmar', monospace",
                                     "{short_label}"
                                 }
                             }

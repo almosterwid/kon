@@ -2,6 +2,8 @@ use dioxus::prelude::*;
 use neurovault_core::{BackgroundJobStatus, KnowledgeItem, ThemePreference, UserProfile};
 use uuid::Uuid;
 
+use crate::i18n::Lang;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct PendingClaimFix {
     pub item_id: Uuid,
@@ -12,6 +14,7 @@ pub struct PendingClaimFix {
 #[derive(Clone, Copy)]
 pub struct UiState {
     pub theme: Signal<ThemePreference>,
+    pub lang: Signal<Lang>,
     pub system_dark: Signal<bool>,
     pub reduced_motion: Signal<bool>,
     pub current_user: Signal<Option<UserProfile>>,
@@ -24,6 +27,15 @@ pub struct UiState {
 }
 
 impl UiState {
+    pub fn lang(&self) -> Lang {
+        *self.lang.read()
+    }
+
+    pub fn set_lang(&mut self, next: Lang) {
+        self.lang.set(next);
+        crate::i18n::sync_document_lang(next);
+    }
+
     pub fn is_dark(&self) -> bool {
         match *self.theme.read() {
             ThemePreference::Light => false,
@@ -52,11 +64,7 @@ impl UiState {
     }
 
     pub fn theme_label(&self) -> &'static str {
-        match self.theme_attr() {
-            "cyberpunk" => "Cyberpunk",
-            "light" => "Light",
-            _ => "Midnight",
-        }
+        self.lang().theme_label(self.theme_attr())
     }
 
     pub fn notify(&mut self, msg: impl Into<String>) {

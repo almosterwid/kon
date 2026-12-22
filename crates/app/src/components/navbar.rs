@@ -15,6 +15,7 @@ pub fn Navbar() -> Element {
     let nav = use_navigator();
     let mut mobile_open = use_signal(|| false);
 
+    let lang = ui.lang();
     let theme_label = ui.theme_label();
     let theme_attr = ui.theme_attr();
     let reduced = *ui.reduced_motion.read();
@@ -25,6 +26,11 @@ pub fn Navbar() -> Element {
         .iter()
         .find(|j| j.state == "running" || j.state == "queued")
         .cloned();
+
+    let toggle_lang = move |_| {
+        let next = ui.lang().toggle();
+        ui.set_lang(next);
+    };
 
     let toggle_theme = move |_| {
         let next = match ui.theme_attr() {
@@ -53,14 +59,18 @@ pub fn Navbar() -> Element {
     };
 
     let do_logout = move |_| {
+        let cur_lang = ui.lang();
         spawn(async move {
             match logout_user().await {
                 Ok(()) => {
                     ui.current_user.set(None);
-                    ui.notify("Signed out");
+                    ui.notify(cur_lang.t("Signed out", "အကောင့်မှ ထွက်ပြီးပါပြီ"));
                     nav.push(Route::Home {});
                 }
-                Err(e) => ui.notify_error(format!("Sign out failed: {e}")),
+                Err(e) => ui.notify_error(format!(
+                    "{}: {e}",
+                    cur_lang.t("Could not sign out", "အကောင့်မှ ထွက်မရပါ")
+                )),
             }
         });
     };
@@ -75,7 +85,7 @@ pub fn Navbar() -> Element {
 
     rsx! {
         header { class: "nv-navbar-wrap",
-            nav { class: "nv-navbar", "aria-label": "Primary Navigation",
+            nav { class: "nv-navbar", "aria-label": lang.t("Primary Navigation", "ပင်မ လမ်းညွှန်"),
                 // Brand crest + wordmark
                 Link {
                     to: Route::Home {},
@@ -83,36 +93,37 @@ pub fn Navbar() -> Element {
                     div { class: "nv-logo-crest",
                         img {
                             src: LOGO_ASSET,
-                            alt: "Kon phoenix crest logo",
+                            alt: "Kon",
                         }
                     }
                     div { class: "flex flex-col leading-tight",
                         span { class: "text-[1.02rem] font-semibold tracking-[-0.025em]",
                             "Kon"
                         }
-                        span { class: "text-[0.66rem] uppercase tracking-[0.14em] opacity-60 nv-mono",
-                            "Epistemic Graph"
+                        span { class: "text-[0.66rem] uppercase tracking-[0.12em] opacity-60 nv-mono",
+                            {lang.t("Knowledge Graph", "ဗဟုသုတ ဂရပ်")}
                         }
                     }
                 }
 
                 // Desktop Navigation
                 div { class: "nv-nav-links nv-desktop-only",
-                    Link { to: Route::Home {}, class: link_cls(matches!(route, Route::Home {})), "Home" }
-                    Link { to: Route::Collection { edit: None }, class: link_cls(matches!(route, Route::Collection { .. })), "Collection" }
-                    Link { to: Route::Graph { node: None, q: None }, class: link_cls(matches!(route, Route::Graph { .. })), "Graph" }
-                    Link { to: Route::Verify { item: None }, class: link_cls(matches!(route, Route::Verify { .. })), "Verify" }
-                    Link { to: Route::Assistant {}, class: link_cls(matches!(route, Route::Assistant {})), "Assistant" }
-                    Link { to: Route::Settings {}, class: link_cls(matches!(route, Route::Settings {})), "Settings" }
+                    Link { to: Route::Home {}, class: link_cls(matches!(route, Route::Home {})), {lang.t("Home", "ပင်မ")} }
+                    Link { to: Route::Collection { edit: None }, class: link_cls(matches!(route, Route::Collection { .. })), {lang.t("Notes", "မှတ်စုများ")} }
+                    Link { to: Route::Graph { node: None, q: None }, class: link_cls(matches!(route, Route::Graph { .. })), {lang.t("Graph", "ဂရပ်")} }
+                    Link { to: Route::Verify { item: None }, class: link_cls(matches!(route, Route::Verify { .. })), {lang.t("Verify", "စစ်ဆေးရန်")} }
+                    Link { to: Route::Assistant {}, class: link_cls(matches!(route, Route::Assistant {})), {lang.t("Assistant", "AI အကူ")} }
+                    Link { to: Route::Settings {}, class: link_cls(matches!(route, Route::Settings {})), {lang.t("Settings", "ဆက်တင်")} }
                 }
 
                 // Right Controls
-                div { class: "flex items-center gap-2",
-                    // Command Palette Trigger
+                div { class: "flex items-center gap-1.5 sm:gap-2",
+                    // Quick Command Palette Trigger
                     button {
                         r#type: "button",
                         class: "nv-btn nv-btn-sm nv-mono",
-                        title: "Open Command Palette (Ctrl+K / Cmd+K)",
+                        title: lang.t("Search notes and commands (Ctrl+K / Cmd+K)", "မှတ်စုနှင့် လုပ်ဆောင်ချက်များ ရှာရန် (Ctrl+K)"),
+                        "aria-label": lang.t("Open quick search", "အမြန်ရှာဖွေမှု ဖွင့်ရန်"),
                         onclick: move |_| ui.command_palette_open.set(true),
                         span { class: "text-xs", "⌘K" }
                     }
@@ -125,15 +136,35 @@ pub fn Navbar() -> Element {
                         }
                     }
 
-                    // Reduced Motion Toggle
+                    // Instant Language Toggle (EN <-> မြန်မာ)
                     button {
                         r#type: "button",
                         class: "nv-btn nv-btn-sm",
-                        title: if reduced { "Motion calmed — click to restore neural animation" } else { "Calm background animation (Reduced Motion)" },
+                        title: lang.t("Switch to Burmese (မြန်မာ)", "Switch to English"),
+                        "aria-label": lang.t("Switch language to Burmese", "Switch language to English"),
+                        onclick: toggle_lang,
+                        span { class: "text-xs font-medium",
+                            if lang.is_my() { "EN" } else { "မြန်မာ" }
+                        }
+                    }
+
+                    // Reduced Motion Toggle (desktop)
+                    button {
+                        r#type: "button",
+                        class: "nv-btn nv-btn-sm hidden md:inline-flex",
+                        title: if reduced {
+                            lang.t("Background motion paused — click to enable", "နောက်ခံလှုပ်ရှားမှု ရပ်ထားသည် — ပြန်ဖွင့်ရန် နှိပ်ပါ")
+                        } else {
+                            lang.t("Pause background motion", "နောက်ခံလှုပ်ရှားမှု ရပ်ထားရန်")
+                        },
                         "aria-pressed": "{reduced}",
                         onclick: toggle_motion,
                         span { class: "text-xs",
-                            if reduced { "Still" } else { "Motion" }
+                            if reduced {
+                                {lang.t("Still", "ငြိမ်")}
+                            } else {
+                                {lang.t("Motion", "လှုပ်ရှား")}
+                            }
                         }
                     }
 
@@ -141,8 +172,8 @@ pub fn Navbar() -> Element {
                     button {
                         r#type: "button",
                         class: "nv-btn nv-btn-sm",
-                        title: "Cycle theme: Midnight → Yellow Cyberpunk → Light",
-                        "aria-label": "Cycle color theme",
+                        title: lang.t("Switch theme: Midnight → Cyberpunk → Light", "အရောင်ပြောင်းရန်: ညအမှောင် → ဆိုက်ဘာ → အလင်း"),
+                        "aria-label": lang.t("Cycle color theme", "အရောင်ပြောင်းရန်"),
                         onclick: toggle_theme,
                         span {
                             class: "nv-dot",
@@ -152,24 +183,24 @@ pub fn Navbar() -> Element {
                                 _ => "background: #5b93ff;",
                             },
                         }
-                        span { class: "text-xs", "{theme_label}" }
+                        span { class: "text-xs hidden sm:inline", "{theme_label}" }
                     }
 
                     if let Some(user) = user_opt {
                         div { class: "hidden sm:flex items-center gap-2 pl-1",
-                            span { class: "text-xs opacity-80 max-w-[120px] truncate", "{user.display_name}" }
+                            span { class: "text-xs opacity-80 max-w-[110px] truncate", "{user.display_name}" }
                             button {
                                 r#type: "button",
                                 class: "nv-btn nv-btn-sm nv-btn-ghost",
                                 onclick: do_logout,
-                                "Sign out"
+                                {lang.t("Sign out", "ထွက်ရန်")}
                             }
                         }
                     } else {
                         Link {
                             to: Route::Auth {},
                             class: "nv-btn nv-btn-sm nv-btn-primary",
-                            "Sign in"
+                            {lang.t("Sign in", "ဝင်ရန်")}
                         }
                     }
 
@@ -177,7 +208,7 @@ pub fn Navbar() -> Element {
                     button {
                         r#type: "button",
                         class: "nv-btn nv-btn-icon nv-mobile-only",
-                        "aria-label": "Toggle navigation menu",
+                        "aria-label": lang.t("Toggle navigation menu", "မီနူး ဖွင့်/ပိတ်ရန်"),
                         onclick: move |_| mobile_open.set(!mobile_open()),
                         "≡"
                     }
@@ -186,14 +217,14 @@ pub fn Navbar() -> Element {
 
             // Mobile Drawer
             if mobile_open() {
-                div { class: "nv-glass-strong mt-2 p-3 flex flex-col gap-1 sm:hidden",
-                    Link { to: Route::Home {}, class: link_cls(matches!(route, Route::Home {})), onclick: move |_| mobile_open.set(false), "Home" }
-                    Link { to: Route::Collection { edit: None }, class: link_cls(matches!(route, Route::Collection { .. })), onclick: move |_| mobile_open.set(false), "Collection" }
-                    Link { to: Route::Graph { node: None, q: None }, class: link_cls(matches!(route, Route::Graph { .. })), onclick: move |_| mobile_open.set(false), "Knowledge Graph" }
-                    Link { to: Route::Verify { item: None }, class: link_cls(matches!(route, Route::Verify { .. })), onclick: move |_| mobile_open.set(false), "Fact Verification" }
-                    Link { to: Route::Assistant {}, class: link_cls(matches!(route, Route::Assistant {})), onclick: move |_| mobile_open.set(false), "Kon Assistant" }
-                    Link { to: Route::Settings {}, class: link_cls(matches!(route, Route::Settings {})), onclick: move |_| mobile_open.set(false), "AI & Firecrawl Settings" }
-                    Link { to: Route::Auth {}, class: link_cls(matches!(route, Route::Auth {})), onclick: move |_| mobile_open.set(false), "Account" }
+                div { class: "nv-glass-strong mt-2 p-3 flex-col gap-1 nv-mobile-drawer",
+                    Link { to: Route::Home {}, class: link_cls(matches!(route, Route::Home {})), onclick: move |_| mobile_open.set(false), {lang.t("Home", "ပင်မ")} }
+                    Link { to: Route::Collection { edit: None }, class: link_cls(matches!(route, Route::Collection { .. })), onclick: move |_| mobile_open.set(false), {lang.t("Notes & Files", "မှတ်စုနှင့် ဖိုင်များ")} }
+                    Link { to: Route::Graph { node: None, q: None }, class: link_cls(matches!(route, Route::Graph { .. })), onclick: move |_| mobile_open.set(false), {lang.t("Knowledge Graph", "ဗဟုသုတ ဂရပ်")} }
+                    Link { to: Route::Verify { item: None }, class: link_cls(matches!(route, Route::Verify { .. })), onclick: move |_| mobile_open.set(false), {lang.t("Fact Verification", "အချက်အလက် စစ်ဆေးရန်")} }
+                    Link { to: Route::Assistant {}, class: link_cls(matches!(route, Route::Assistant {})), onclick: move |_| mobile_open.set(false), {lang.t("Kon Assistant", "Kon AI အကူ")} }
+                    Link { to: Route::Settings {}, class: link_cls(matches!(route, Route::Settings {})), onclick: move |_| mobile_open.set(false), {lang.t("Settings", "ဆက်တင်များ")} }
+                    Link { to: Route::Auth {}, class: link_cls(matches!(route, Route::Auth {})), onclick: move |_| mobile_open.set(false), {lang.t("Account", "အကောင့်")} }
                 }
             }
         }

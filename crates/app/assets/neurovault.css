@@ -1,5 +1,5 @@
-/* Kon v2 Design System — Editorial Glassmorphism, Yellow Neon Cyberpunk & Unslop Craft */
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+/* Kon v2 Design System — Editorial Glassmorphism, Yellow Neon Cyberpunk, Burmese Unicode & Impeccable Craft */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 :root,
 [data-theme="midnight"] {
@@ -255,10 +255,51 @@ body {
   min-height: 100%;
   background-color: var(--nv-bg);
   color: var(--nv-text);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Myanmar', 'Padauk', 'Myanmar Text', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  caret-color: var(--nv-accent);
+  text-underline-offset: 0.22em;
+  scrollbar-color: var(--nv-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+::selection {
+  background: var(--nv-accent-soft);
+  color: var(--nv-text);
+}
+
+[data-theme="cyberpunk"] ::selection {
+  background: rgba(252, 238, 10, 0.28);
+  color: #fcee0a;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--nv-border-strong);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--nv-text-muted);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
 }
 
 .nv-root {
@@ -293,14 +334,105 @@ body {
 
 /* Typography helpers */
 .nv-serif {
-  font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  font-family: 'Instrument Serif', 'Noto Sans Myanmar', Georgia, 'Times New Roman', serif;
   font-weight: 400;
   letter-spacing: -0.015em;
 }
 
 .nv-mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'JetBrains Mono', 'Noto Sans Myanmar', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+/* ===========================================================================
+   Burmese (Myanmar Unicode) Smooth Rendering Shield
+   Prevents broken medials/diacritics, clipped tall ascenders, or tracking tear
+   =========================================================================== */
+[data-lang="my"],
+[data-lang="my"] button,
+[data-lang="my"] input,
+[data-lang="my"] textarea,
+[data-lang="my"] select {
+  font-family: 'Noto Sans Myanmar', 'Padauk', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  font-feature-settings: normal;
+}
+
+[data-lang="my"] {
+  line-height: 1.72;
+  letter-spacing: 0;
+}
+
+[data-lang="my"] h1,
+[data-lang="my"] h2,
+[data-lang="my"] h3,
+[data-lang="my"] .nv-serif {
+  font-family: 'Noto Sans Myanmar', 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 700;
+  letter-spacing: 0 !important;
+  line-height: 1.42 !important;
+}
+
+[data-lang="my"] h1.nv-serif {
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+}
+
+[data-lang="my"] p,
+[data-lang="my"] .nv-prose {
+  line-height: 1.82;
+  letter-spacing: 0;
+}
+
+[data-lang="my"] .nv-nav-link,
+[data-lang="my"] .nv-btn,
+[data-lang="my"] .nv-seg-btn,
+[data-lang="my"] .nv-chip,
+[data-lang="my"] .nv-badge,
+[data-lang="my"] .nv-tag,
+[data-lang="my"] .nv-chat-pill {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  line-height: 1.65;
+}
+
+[data-lang="my"] .nv-btn {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+[data-lang="my"] .nv-btn-sm {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+[data-lang="my"] .nv-seg-btn {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+[data-lang="my"] .nv-chip {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+[data-lang="my"] .nv-badge {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+[data-lang="my"] .nv-input,
+[data-lang="my"] .nv-select,
+[data-lang="my"] .nv-textarea {
+  line-height: 1.68;
+}
+
+[data-lang="my"] .nv-mono {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+[data-lang="my"] .uppercase {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
 }
 
 .nv-tabular {
@@ -647,6 +779,11 @@ body {
   color: #f8fafc;
 }
 
+[data-theme="cyberpunk"] .nv-chip-active {
+  color: #07080a;
+  font-weight: 600;
+}
+
 /* Inputs & Selects */
 .nv-input,
 .nv-textarea,
@@ -863,12 +1000,11 @@ body {
 .nv-chat-claim-card {
   background: var(--nv-chat-card);
   border: 1px solid var(--nv-border);
-  border-left-width: 3px;
   border-radius: 12px;
-  padding: 12px 15px;
+  padding: 13px 16px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 [data-theme="cyberpunk"] .nv-chat-claim-card {
@@ -876,15 +1012,17 @@ body {
 }
 
 .nv-chat-claim-verified {
-  border-left-color: var(--nv-verified);
+  border-color: rgba(16, 185, 129, 0.34);
+  background: linear-gradient(180deg, var(--nv-verified-soft), var(--nv-chat-card) 58%);
 }
 
 .nv-chat-claim-disputed {
-  border-left-color: var(--nv-disputed);
+  border-color: rgba(245, 158, 11, 0.36);
+  background: linear-gradient(180deg, var(--nv-disputed-soft), var(--nv-chat-card) 58%);
 }
 
 .nv-chat-claim-unverified {
-  border-left-color: var(--nv-unchecked);
+  border-color: var(--nv-border-strong);
 }
 
 .nv-chat-mini-graph {
@@ -972,7 +1110,22 @@ body {
   display: none !important;
 }
 
-@media (max-width: 860px) {
+.nv-mobile-drawer {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .nv-nav-link {
+    padding: 7px 10px;
+    font-size: 0.825rem;
+  }
+  .nv-navbar {
+    gap: 10px;
+    padding: 9px 12px;
+  }
+}
+
+@media (max-width: 1040px) {
   .nv-navbar-wrap {
     padding: 10px 12px 0;
   }
@@ -984,5 +1137,8 @@ body {
   }
   .nv-mobile-only {
     display: inline-flex !important;
+  }
+  .nv-mobile-drawer {
+    display: flex;
   }
 }

@@ -127,6 +127,7 @@ fn scroll_to_top() {}
 #[component]
 pub fn CollectionPage(edit: Option<String>) -> Element {
     let mut ui = use_context::<UiState>();
+    let lang = ui.lang();
 
     let mut items_res = use_resource(move || async move {
         let _rev = *ui.vault_revision.read();
@@ -273,23 +274,23 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
     }
     all_tags.sort();
 
-    // Wikilink autocomplete suggestions for active [[... fragment
+    // Wikilink autocomplete suggestions for active [[... fragment (Unicode-safe)
     let content_snapshot = note_content();
     let wikilink_suggestions: Vec<String> =
         if let Some(prefix) = active_wikilink_query(&content_snapshot) {
-            let needle = prefix.trim().to_ascii_lowercase();
+            let needle = prefix.trim().to_lowercase();
             items
                 .iter()
                 .map(|it| it.title.clone())
-                .filter(|t| needle.is_empty() || t.to_ascii_lowercase().contains(&needle))
+                .filter(|t| needle.is_empty() || t.to_lowercase().contains(&needle))
                 .take(6)
                 .collect()
         } else {
             Vec::new()
         };
 
-    // Filter items
-    let needle = search_q().trim().to_ascii_lowercase();
+    // Filter items (Unicode-safe for Burmese & English)
+    let needle = search_q().trim().to_lowercase();
     let tag_filter = active_tag();
     let filtered: Vec<KnowledgeItem> = items
         .iter()
@@ -300,13 +301,13 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                 }
             }
             if !needle.is_empty() {
-                let hit_title = it.title.to_ascii_lowercase().contains(&needle);
-                let hit_content = it.content.to_ascii_lowercase().contains(&needle);
-                let hit_tag = it.tags.iter().any(|t| t.contains(&needle));
+                let hit_title = it.title.to_lowercase().contains(&needle);
+                let hit_content = it.content.to_lowercase().contains(&needle);
+                let hit_tag = it.tags.iter().any(|t| t.to_lowercase().contains(&needle));
                 let hit_src = it
                     .source_label
                     .as_deref()
-                    .map(|s| s.to_ascii_lowercase().contains(&needle))
+                    .map(|s| s.to_lowercase().contains(&needle))
                     .unwrap_or(false);
                 return hit_title || hit_content || hit_tag || hit_src;
             }
@@ -368,6 +369,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
             .collect();
         let source_label = Some(note_source_label()).filter(|s| !s.trim().is_empty());
         let source_url = Some(note_source_url()).filter(|s| !s.trim().is_empty());
+        let cur_lang = ui.lang();
 
         spawn(async move {
             let res = if let Some(id) = edit_id {
@@ -403,9 +405,12 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                     show_capture.set(false);
                     items_res.restart();
                     ui.notify(if edit_id.is_some() {
-                        "Note updated and links synced"
+                        cur_lang.t(
+                            "Note updated and links synced",
+                            "မှတ်စုကို ပြင်ဆင်ပြီး အချိတ်အဆက်များ ချိတ်ဆက်ပြီးပါပြီ",
+                        )
                     } else {
-                        "Note added to your vault"
+                        cur_lang.t("Note saved to your vault", "မှတ်စုအသစ် သိမ်းဆည်းပြီးပါပြီ")
                     });
                 }
                 Err(e) => ui.notify_error(e.to_string()),
@@ -420,6 +425,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
             return;
         }
         let is_url = raw.starts_with("http://") || raw.starts_with("https://");
+        let cur_lang = ui.lang();
         quick_busy.set(true);
         spawn(async move {
             if is_url {
@@ -427,7 +433,12 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                     Ok(created) => {
                         quick_input.set(String::new());
                         items_res.restart();
-                        ui.notify(format!("Clipped \"{}\"", created.title));
+                        let msg = if cur_lang.is_my() {
+                            format!("“{}” ကို ဝဘ်မှ ကူးယူသိမ်းဆည်းပြီးပါပြီ", created.title)
+                        } else {
+                            format!("Clipped \"{}\"", created.title)
+                        };
+                        ui.notify(msg);
                     }
                     Err(e) => ui.notify_error(e.to_string()),
                 }
@@ -452,7 +463,12 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                     Ok(_) => {
                         quick_input.set(String::new());
                         items_res.restart();
-                        ui.notify(format!("Captured \"{title}\""));
+                        let msg = if cur_lang.is_my() {
+                            format!("“{title}” ကို သိမ်းဆည်းပြီးပါပြီ")
+                        } else {
+                            format!("Saved \"{title}\"")
+                        };
+                        ui.notify(msg);
                     }
                     Err(e) => ui.notify_error(e.to_string()),
                 }
@@ -473,6 +489,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
             .collect();
+        let cur_lang = ui.lang();
         spawn(async move {
             match capture_url_item(url, tags).await {
                 Ok(created) => {
@@ -480,7 +497,12 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                     link_tags.set(String::new());
                     show_capture.set(false);
                     items_res.restart();
-                    ui.notify(format!("Captured \"{}\"", created.title));
+                    let msg = if cur_lang.is_my() {
+                        format!("“{}” ကို ကူးယူသိမ်းဆည်းပြီးပါပြီ", created.title)
+                    } else {
+                        format!("Clipped \"{}\"", created.title)
+                    };
+                    ui.notify(msg);
                 }
                 Err(e) => ui.notify_error(e.to_string()),
             }
@@ -498,6 +520,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
             .and_then(|r| r.as_ref().ok())
             .map(|q| q.max_file_bytes)
             .unwrap_or(5 * 1024 * 1024);
+        let cur_lang = ui.lang();
         importing_file.set(true);
         spawn(async move {
             let mut total_imported = 0usize;
@@ -506,10 +529,18 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                 match file.read_bytes().await {
                     Ok(bytes) => {
                         if bytes.len() as i64 > max_file_bytes {
-                            ui.notify_error(format!(
-                                "{name}: exceeds the {} per-file upload limit.",
-                                format_bytes(max_file_bytes)
-                            ));
+                            let msg = if cur_lang.is_my() {
+                                format!(
+                                    "{name} သည် ဖိုင်တစ်ဖိုင်လျှင် {} ကန့်သတ်ချက်ထက် ကျော်လွန်နေပါသည်။",
+                                    format_bytes(max_file_bytes)
+                                )
+                            } else {
+                                format!(
+                                    "{name}: exceeds the {} per-file upload limit.",
+                                    format_bytes(max_file_bytes)
+                                )
+                            };
+                            ui.notify_error(msg);
                             continue;
                         }
                         let encoded = BASE64.encode(bytes.as_ref());
@@ -518,7 +549,14 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                             Err(e) => ui.notify_error(format!("{name}: {e}")),
                         }
                     }
-                    Err(e) => ui.notify_error(format!("Failed reading {name}: {e}")),
+                    Err(e) => {
+                        let msg = if cur_lang.is_my() {
+                            format!("{name} ကို ဖတ်မရပါ: {e}")
+                        } else {
+                            format!("Could not read {name}: {e}")
+                        };
+                        ui.notify_error(msg);
+                    }
                 }
             }
             importing_file.set(false);
@@ -527,7 +565,12 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                 items_res.restart();
                 quota_res.restart();
                 attachments_res.restart();
-                ui.notify(format!("Imported {total_imported} item(s) into vault"));
+                let msg = if cur_lang.is_my() {
+                    format!("ဖိုင် {total_imported} ခုကို မှတ်စုထဲသို့ သွင်းပြီးပါပြီ")
+                } else {
+                    format!("Imported {total_imported} item(s) into your vault")
+                };
+                ui.notify(msg);
             }
         });
     };
@@ -570,7 +613,9 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                     class: "fixed inset-4 z-40 rounded-3xl border-2 border-dashed flex items-center justify-center pointer-events-none",
                     style: "border-color: var(--nv-accent); background: var(--nv-glass-strong);",
                     div { class: "text-center flex flex-col gap-1.5",
-                        span { class: "text-lg font-semibold", "Drop files to import into Kon" }
+                        span { class: "text-lg font-semibold",
+                            {lang.t("Drop files to import into Kon", "ဖိုင်များကို ဤနေရာသို့ ဆွဲချပြီး သွင်းပါ")}
+                        }
                         span { class: "text-xs nv-mono", style: "color: var(--nv-text-muted);",
                             ".md · Obsidian .zip · .txt · .pdf · .docx · .html · .csv · .json"
                         }
@@ -582,27 +627,42 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
             header { class: "nv-glass p-6 sm:p-7 flex flex-col gap-5",
                 div { class: "flex flex-col lg:flex-row lg:items-end justify-between gap-4",
                     div {
-                        div { class: "flex flex-wrap items-center gap-2.5",
-                            span { class: "nv-mono text-[0.72rem] uppercase tracking-[0.14em]", style: "color: var(--nv-text-muted);",
-                                "Knowledge Collection · {items.len()} Items"
+                        h1 { class: "nv-serif text-3xl sm:text-4xl m-0",
+                            {lang.t("Notes & Documents", "မှတ်စုနှင့် ဖိုင်များ")}
+                        }
+                        p { class: "text-sm mt-2 m-0 max-w-2xl", style: "color: var(--nv-text-secondary);",
+                            {lang.t(
+                                "Write Markdown with [[wikilinks]], clip web pages, or drop Obsidian vaults and documents anywhere on this page.",
+                                "Markdown နှင့် [[wikilinks]] များဖြင့် မှတ်စုရေးပါ။ ဝဘ်လင့်ခ်များ ကူးယူနိုင်ပြီး Obsidian ဖိုင်နှင့် စာရွက်စာတမ်းများကို ဤစာမျက်နှာပေါ်သို့ ဆွဲချသွင်းနိုင်ပါသည်။",
+                            )}
+                        }
+                        div { class: "flex flex-wrap items-center gap-2 mt-3",
+                            span { class: "nv-tag nv-mono text-[0.7rem]",
+                                if lang.is_my() {
+                                    "စုစုပေါင်း {items.len()} ခု"
+                                } else {
+                                    "{items.len()} items"
+                                }
                             }
                             if let Some(ref q) = quota {
                                 if q.object_storage_enabled {
-                                    span { class: "nv-tag nv-mono text-[0.68rem]",
-                                        "{q.provider_label} · {format_bytes(q.used_bytes)} / {format_bytes(q.max_bytes)} · {q.attachment_count}/{q.max_attachments} files"
+                                    span { class: "nv-tag nv-mono text-[0.7rem]",
+                                        if lang.is_my() {
+                                            "{q.provider_label} · {format_bytes(q.used_bytes)} / {format_bytes(q.max_bytes)} · ဖိုင် {q.attachment_count}/{q.max_attachments}"
+                                        } else {
+                                            "{q.provider_label} · {format_bytes(q.used_bytes)} / {format_bytes(q.max_bytes)} · {q.attachment_count}/{q.max_attachments} files"
+                                        }
                                     }
                                 } else {
-                                    span { class: "nv-tag nv-mono text-[0.68rem]",
-                                        "Max {format_bytes(q.max_file_bytes)}/file · Text-only mode"
+                                    span { class: "nv-tag nv-mono text-[0.7rem]",
+                                        if lang.is_my() {
+                                            "တစ်ဖိုင်လျှင် အများဆုံး {format_bytes(q.max_file_bytes)}"
+                                        } else {
+                                            "Max {format_bytes(q.max_file_bytes)} per file"
+                                        }
                                     }
                                 }
                             }
-                        }
-                        h1 { class: "nv-serif text-3xl sm:text-4xl m-0 mt-1",
-                            "Notes, Sources & Documents"
-                        }
-                        p { class: "text-sm mt-2 m-0 max-w-2xl", style: "color: var(--nv-text-secondary);",
-                            "Write Markdown with [[wikilinks]], clip URLs via Firecrawl, or drop Obsidian vaults and documents anywhere on this page."
                         }
                     }
 
@@ -611,64 +671,64 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                             r#type: "button",
                             class: "nv-btn nv-btn-primary",
                             onclick: move |_| open_new_note(CaptureTab::Note),
-                            "+ New Note"
+                            {lang.t("+ New Note", "+ မှတ်စုအသစ်")}
                         }
                         button {
                             r#type: "button",
                             class: "nv-btn",
                             onclick: move |_| open_new_note(CaptureTab::Link),
-                            "Clip URL"
+                            {lang.t("Clip URL", "လင့်ခ်သိမ်းရန်")}
                         }
                         button {
                             r#type: "button",
                             class: "nv-btn",
                             onclick: move |_| open_new_note(CaptureTab::File),
-                            "Import File"
+                            {lang.t("Import File", "ဖိုင်သွင်းရန်")}
                         }
                         div { class: "relative",
                             button {
                                 r#type: "button",
                                 class: "nv-btn",
                                 onclick: move |_| show_export_menu.set(!show_export_menu()),
-                                "Export ▾"
+                                {lang.t("Export ▾", "ထုတ်ယူရန် ▾")}
                             }
                             if show_export_menu() {
-                                div { class: "absolute right-0 mt-2 w-56 nv-glass-strong p-2 flex flex-col gap-1 z-30",
+                                div { class: "absolute right-0 mt-2 w-60 nv-glass-strong p-2 flex flex-col gap-1 z-30",
                                     a {
                                         href: "/api/export/obsidian",
                                         class: "nv-nav-link text-xs",
                                         onclick: move |_| show_export_menu.set(false),
-                                        "Obsidian Vault (.zip)"
+                                        {lang.t("Obsidian Vault (.zip)", "Obsidian ဖိုင်တွဲ (.zip)")}
                                     }
                                     a {
                                         href: "/api/export/json",
                                         class: "nv-nav-link text-xs",
                                         onclick: move |_| show_export_menu.set(false),
-                                        "Full Graph Bundle (.json)"
+                                        {lang.t("Full Graph Bundle (.json)", "ဂရပ်ဒေတာအပြည့် (.json)")}
                                     }
                                     a {
                                         href: "/api/export/csv",
                                         class: "nv-nav-link text-xs",
                                         onclick: move |_| show_export_menu.set(false),
-                                        "Structured Table (.csv)"
+                                        {lang.t("Structured Table (.csv)", "ဇယားဖိုင် (.csv)")}
                                     }
                                     a {
                                         href: "/api/export/pdf",
                                         class: "nv-nav-link text-xs",
                                         onclick: move |_| show_export_menu.set(false),
-                                        "Research Report (.pdf)"
+                                        {lang.t("Research Report (.pdf)", "အစီရင်ခံစာ (.pdf)")}
                                     }
                                     a {
                                         href: "/api/export/graph.svg",
                                         class: "nv-nav-link text-xs",
                                         onclick: move |_| show_export_menu.set(false),
-                                        "Graph Vector (.svg)"
+                                        {lang.t("Graph Vector (.svg)", "ဂရပ်ပုံ (.svg)")}
                                     }
                                     a {
                                         href: "/api/export/graph.png",
                                         class: "nv-nav-link text-xs",
                                         onclick: move |_| show_export_menu.set(false),
-                                        "Graph Raster (.png)"
+                                        {lang.t("Graph Image (.png)", "ဂရပ်ပုံ (.png)")}
                                     }
                                 }
                             }
@@ -683,7 +743,10 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                     onsubmit: submit_quick_capture,
                     input {
                         class: "nv-input flex-1 text-xs",
-                        placeholder: "Quick capture: paste a URL to clip via Firecrawl, or type a note and press Enter…",
+                        placeholder: lang.t(
+                            "Quick capture: paste a URL to clip, or type a note and press Enter…",
+                            "အမြန်သိမ်းရန်: ဝဘ်လင့်ခ် ထည့်ပါ သို့မဟုတ် မှတ်စုအတိုရေးပြီး Enter နှိပ်ပါ…",
+                        ),
                         value: "{quick_input}",
                         oninput: move |e| quick_input.set(e.value()),
                     }
@@ -692,11 +755,11 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                         class: if quick_is_url { "nv-btn nv-btn-ember nv-btn-sm shrink-0" } else { "nv-btn nv-btn-sm shrink-0" },
                         disabled: quick_busy() || quick_input().trim().is_empty(),
                         if quick_busy() {
-                            "Capturing…"
+                            {lang.t("Saving…", "သိမ်းနေပါသည်…")}
                         } else if quick_is_url {
-                            "Clip URL via Firecrawl"
+                            {lang.t("Clip URL", "လင့်ခ်ကူးယူရန်")}
                         } else {
-                            "Quick Save"
+                            {lang.t("Quick Save", "အမြန်သိမ်းရန်")}
                         }
                     }
                 }
@@ -711,24 +774,26 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                 r#type: "button",
                                 class: if capture_tab() == CaptureTab::Note { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
                                 onclick: move |_| capture_tab.set(CaptureTab::Note),
-                                "Markdown Note"
+                                {lang.t("Markdown Note", "Markdown မှတ်စု")}
                             }
                             button {
                                 r#type: "button",
                                 class: if capture_tab() == CaptureTab::Link { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
                                 onclick: move |_| capture_tab.set(CaptureTab::Link),
-                                "Paste Link (Firecrawl)"
+                                {lang.t("Clip Web Link", "ဝဘ်လင့်ခ် ကူးယူရန်")}
                             }
                             button {
                                 r#type: "button",
                                 class: if capture_tab() == CaptureTab::File { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
                                 onclick: move |_| capture_tab.set(CaptureTab::File),
-                                "Upload / Import"
+                                {lang.t("Import Files", "ဖိုင်သွင်းရန်")}
                             }
                         }
                         div { class: "flex items-center gap-2",
                             if draft_restored() && editing_id().is_none() {
-                                span { class: "nv-tag nv-mono text-[0.7rem]", "Draft auto-saved" }
+                                span { class: "nv-tag text-[0.7rem]",
+                                    {lang.t("Draft restored", "မူကြမ်း ပြန်ဖော်ထားသည်")}
+                                }
                                 button {
                                     r#type: "button",
                                     class: "nv-btn nv-btn-sm nv-btn-ghost",
@@ -739,7 +804,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                         note_tags.set(String::new());
                                         draft_restored.set(false);
                                     },
-                                    "Discard draft"
+                                    {lang.t("Discard draft", "မူကြမ်းဖျက်ရန်")}
                                 }
                             }
                             button {
@@ -749,7 +814,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                     show_capture.set(false);
                                     ui.pending_claim_fix.set(None);
                                 },
-                                "Close ×"
+                                {lang.t("Close ×", "ပိတ်ရန် ×")}
                             }
                         }
                     }
@@ -760,14 +825,14 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                             class: "rounded-xl border px-4 py-3 flex flex-col gap-1 text-xs",
                             style: "background: var(--nv-disputed-soft); border-color: rgba(245, 158, 11, 0.35);",
                             div { class: "flex items-center justify-between gap-2",
-                                span { class: "nv-mono font-semibold uppercase tracking-wider", style: "color: var(--nv-disputed);",
-                                    "Revising Disputed Claim"
+                                span { class: "font-semibold", style: "color: var(--nv-disputed);",
+                                    {lang.t("Revising Disputed Claim", "ကွဲလွဲချက်ရှိသော အချက်ကို ပြင်ဆင်နေသည်")}
                                 }
                                 button {
                                     r#type: "button",
                                     class: "nv-btn nv-btn-sm nv-btn-ghost px-1.5 py-0.5",
                                     onclick: move |_| ui.pending_claim_fix.set(None),
-                                    "Dismiss"
+                                    {lang.t("Dismiss", "ပိတ်ရန်")}
                                 }
                             }
                             p { class: "m-0 font-medium", "“{fix.claim_text}”" }
@@ -780,20 +845,24 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                             form { class: "flex flex-col gap-4", onsubmit: save_note,
                                 div { class: "grid grid-cols-1 md:grid-cols-3 gap-3",
                                     label { class: "flex flex-col gap-1 text-xs md:col-span-2",
-                                        span { style: "color: var(--nv-text-secondary);", "Title" }
+                                        span { style: "color: var(--nv-text-secondary);",
+                                            {lang.t("Title", "ခေါင်းစဉ်")}
+                                        }
                                         input {
                                             class: "nv-input",
                                             required: true,
-                                            placeholder: "e.g., Memory Consolidation & Sleep Spindles",
+                                            placeholder: lang.t("e.g., Memory Consolidation & Sleep", "ဥပမာ - မှတ်ဉာဏ်နှင့် အိပ်စက်ခြင်း"),
                                             value: "{note_title}",
                                             oninput: move |e| note_title.set(e.value()),
                                         }
                                     }
                                     label { class: "flex flex-col gap-1 text-xs",
-                                        span { style: "color: var(--nv-text-secondary);", "Tags (comma-separated)" }
+                                        span { style: "color: var(--nv-text-secondary);",
+                                            {lang.t("Tags (comma-separated)", "တဂ်များ (ကော်မာဖြင့်ခွဲရေးပါ)")}
+                                        }
                                         input {
                                             class: "nv-input nv-mono text-xs",
-                                            placeholder: "neuroscience, sleep, memory",
+                                            placeholder: lang.t("study, science, notes", "လေ့လာမှု, သိပ္ပံ, မှတ်စု"),
                                             value: "{note_tags}",
                                             oninput: move |e| note_tags.set(e.value()),
                                         }
@@ -802,16 +871,20 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
 
                                 div { class: "grid grid-cols-1 md:grid-cols-2 gap-3",
                                     label { class: "flex flex-col gap-1 text-xs",
-                                        span { style: "color: var(--nv-text-secondary);", "Source Label (optional)" }
+                                        span { style: "color: var(--nv-text-secondary);",
+                                            {lang.t("Source Label (optional)", "ရင်းမြစ်အမည် (ရွေးချယ်ခွင့်)")}
+                                        }
                                         input {
                                             class: "nv-input text-xs",
-                                            placeholder: "Nature Reviews, Seminar Notes, RFC 9106…",
+                                            placeholder: lang.t("Lecture Notes, Book, Article…", "စာအုပ်၊ သင်ခန်းစာ၊ ဆောင်းပါး…"),
                                             value: "{note_source_label}",
                                             oninput: move |e| note_source_label.set(e.value()),
                                         }
                                     }
                                     label { class: "flex flex-col gap-1 text-xs",
-                                        span { style: "color: var(--nv-text-secondary);", "Source URL (optional)" }
+                                        span { style: "color: var(--nv-text-secondary);",
+                                            {lang.t("Source URL (optional)", "ရင်းမြစ်လင့်ခ် (ရွေးချယ်ခွင့်)")}
+                                        }
                                         input {
                                             class: "nv-input nv-mono text-xs",
                                             placeholder: "https://…",
@@ -824,11 +897,19 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                 // Split Markdown Editor + Live Preview
                                 div { class: "grid grid-cols-1 md:grid-cols-2 gap-4",
                                     div { class: "flex flex-col gap-1.5 text-xs",
-                                        span { style: "color: var(--nv-text-secondary);", "Markdown Editor (type [[ to autocomplete wikilinks)" }
+                                        span { style: "color: var(--nv-text-secondary);",
+                                            {lang.t(
+                                                "Markdown Editor (type [[ to link another note)",
+                                                "Markdown ရေးရန် (အခြားမှတ်စုနှင့် ချိတ်ရန် [[ ရိုက်ပါ)",
+                                            )}
+                                        }
                                         textarea {
                                             class: "nv-textarea nv-mono text-xs min-h-[240px]",
                                             required: true,
-                                            placeholder: "# Heading\n\nWrite atomic notes and link concepts using [[Zettelkasten & Evergreen Synthesis]]…",
+                                            placeholder: lang.t(
+                                                "# Heading\n\nWrite your notes and connect topics with [[Another Note]]…",
+                                                "# ခေါင်းစဉ်\n\nသင့်မှတ်စုများကို ရေးသားပြီး [[အခြားမှတ်စု]] ဖြင့် ချိတ်ဆက်နိုင်ပါသည်…",
+                                            ),
                                             value: "{note_content}",
                                             oninput: move |e| note_content.set(e.value()),
                                         }
@@ -836,8 +917,8 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                         // Live [[wikilink]] autocomplete suggestions
                                         if !wikilink_suggestions.is_empty() {
                                             div { class: "nv-glass-subtle p-2 flex flex-wrap items-center gap-1.5",
-                                                span { class: "nv-mono text-[0.68rem] uppercase opacity-65 px-1",
-                                                    "Link to:"
+                                                span { class: "text-[0.7rem] opacity-70 px-1",
+                                                    {lang.t("Link to:", "ချိတ်ဆက်ရန်:")}
                                                 }
                                                 for title_opt in wikilink_suggestions {
                                                     {
@@ -860,12 +941,19 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                         }
                                     }
                                     div { class: "flex flex-col gap-1.5 text-xs",
-                                        span { style: "color: var(--nv-text-secondary);", "Live Preview" }
+                                        span { style: "color: var(--nv-text-secondary);",
+                                            {lang.t("Live Preview", "အကြိုကြည့်ရှုရန်")}
+                                        }
                                         div {
                                             class: "rounded-[12px] border p-4 min-h-[240px] max-h-[340px] overflow-y-auto",
                                             style: "border-color: var(--nv-border); background: var(--nv-glass-subtle);",
                                             if note_content().trim().is_empty() {
-                                                span { class: "opacity-55", "Start typing Markdown to preview formatting and clickable [[wikilinks]]…" }
+                                                span { class: "opacity-55",
+                                                    {lang.t(
+                                                        "Start typing Markdown to preview formatting and [[wikilinks]]…",
+                                                        "စာရိုက်လိုက်သည်နှင့် ဤနေရာတွင် ပုံစံနှင့် [[wikilinks]] များကို ကြိုတင်မြင်ရပါမည်…",
+                                                    )}
+                                                }
                                             } else {
                                                 MarkdownPreview { content: note_content() }
                                             }
@@ -881,18 +969,18 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                             show_capture.set(false);
                                             ui.pending_claim_fix.set(None);
                                         },
-                                        "Cancel"
+                                        {lang.t("Cancel", "မလုပ်တော့ပါ")}
                                     }
                                     button {
                                         r#type: "submit",
                                         class: "nv-btn nv-btn-primary",
                                         disabled: saving_note(),
                                         if saving_note() {
-                                            "Saving…"
+                                            {lang.t("Saving…", "သိမ်းနေပါသည်…")}
                                         } else if editing_id().is_some() {
-                                            "Update Note"
+                                            {lang.t("Update Note", "ပြင်ဆင်မှု သိမ်းရန်")}
                                         } else {
-                                            "Save to Vault"
+                                            {lang.t("Save Note", "မှတ်စု သိမ်းရန်")}
                                         }
                                     }
                                 }
@@ -901,37 +989,48 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                         CaptureTab::Link => rsx! {
                             form { class: "flex flex-col gap-4 max-w-2xl", onsubmit: submit_link,
                                 p { class: "text-xs m-0", style: "color: var(--nv-text-secondary);",
-                                    "Paste any article, paper, or documentation URL. Firecrawl scrapes the main content into clean Markdown and indexes it in your vault."
+                                    {lang.t(
+                                        "Paste an article, paper, or documentation URL. Kon converts the main content into a clean Markdown note.",
+                                        "ဆောင်းပါး၊ စာတမ်း သို့မဟုတ် ဝဘ်စာမျက်နှာ လင့်ခ်ကို ထည့်ပါ။ အဓိကစာသားများကို Markdown မှတ်စုအဖြစ် ကူးယူသိမ်းဆည်းပေးပါမည်။",
+                                    )}
                                 }
                                 label { class: "flex flex-col gap-1.5 text-xs",
-                                    span { style: "color: var(--nv-text-secondary);", "Page URL" }
+                                    span { style: "color: var(--nv-text-secondary);",
+                                        {lang.t("Page URL", "ဝဘ်စာမျက်နှာ လင့်ခ်")}
+                                    }
                                     input {
                                         class: "nv-input nv-mono text-xs",
                                         r#type: "url",
                                         required: true,
-                                        placeholder: "https://arxiv.org/abs/…",
+                                        placeholder: "https://…",
                                         value: "{link_url}",
                                         oninput: move |e| link_url.set(e.value()),
                                     }
                                 }
                                 label { class: "flex flex-col gap-1.5 text-xs",
-                                    span { style: "color: var(--nv-text-secondary);", "Tags (optional)" }
+                                    span { style: "color: var(--nv-text-secondary);",
+                                        {lang.t("Tags (optional)", "တဂ်များ (ရွေးချယ်ခွင့်)")}
+                                    }
                                     input {
                                         class: "nv-input nv-mono text-xs",
-                                        placeholder: "paper, cryptography",
+                                        placeholder: lang.t("article, research", "ဆောင်းပါး, သုတေသန"),
                                         value: "{link_tags}",
                                         oninput: move |e| link_tags.set(e.value()),
                                     }
                                 }
-                                div { class: "flex items-center gap-2.5",
+                                div { class: "flex flex-wrap items-center gap-2.5",
                                     button {
                                         r#type: "submit",
                                         class: "nv-btn nv-btn-ember",
                                         disabled: capturing_link(),
-                                        if capturing_link() { "Scraping via Firecrawl…" } else { "Scrape & Capture" }
+                                        if capturing_link() {
+                                            {lang.t("Clipping page…", "ဝဘ်စာမျက်နှာ ကူးယူနေပါသည်…")}
+                                        } else {
+                                            {lang.t("Clip & Save", "ကူးယူသိမ်းဆည်းရန်")}
+                                        }
                                     }
                                     Link { to: Route::Settings {}, class: "text-xs no-underline", style: "color: var(--nv-accent);",
-                                        "Configure Firecrawl key →"
+                                        {lang.t("Firecrawl settings →", "Firecrawl ဆက်တင် →")}
                                     }
                                 }
                             }
@@ -939,15 +1038,27 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                         CaptureTab::File => rsx! {
                             div { class: "flex flex-col gap-4 max-w-2xl",
                                 p { class: "text-xs m-0", style: "color: var(--nv-text-secondary);",
-                                    "Import Obsidian Markdown files (with YAML frontmatter & [[wikilinks]]), Obsidian .zip vaults, plain text (.txt), PDF (.pdf), Word (.docx), HTML (.html), CSV (.csv), or JSON graph bundles (.json). You can also drag and drop files anywhere on this page."
+                                    {lang.t(
+                                        "Import Markdown (.md), Obsidian .zip vaults, text (.txt), PDF (.pdf), Word (.docx), HTML (.html), CSV (.csv), or JSON (.json). You can also drag and drop files anywhere on this page.",
+                                        "Markdown (.md)၊ Obsidian .zip၊ စာသား (.txt)၊ PDF (.pdf)၊ Word (.docx)၊ HTML (.html)၊ CSV (.csv) နှင့် JSON (.json) ဖိုင်များကို သွင်းနိုင်ပါသည်။ စာမျက်နှာပေါ်သို့ ဆွဲချ၍လည်း ထည့်နိုင်ပါသည်။",
+                                    )}
                                 }
                                 if let Some(ref q) = quota {
-                                    div { class: "text-[0.72rem] nv-mono flex flex-wrap items-center gap-2", style: "color: var(--nv-text-muted);",
-                                        span { "Limit: {format_bytes(q.max_file_bytes)} per file" }
-                                        if q.object_storage_enabled {
-                                            span { "· Originals (.pdf, .docx, .zip) archived to {q.provider_label} ({format_bytes(q.used_bytes)} / {format_bytes(q.max_bytes)})" }
+                                    div { class: "text-[0.74rem] flex flex-wrap items-center gap-2", style: "color: var(--nv-text-muted);",
+                                        if lang.is_my() {
+                                            span { "တစ်ဖိုင်လျှင် အများဆုံး {format_bytes(q.max_file_bytes)}" }
+                                            if q.object_storage_enabled {
+                                                span { "· မူရင်းဖိုင်များကို {q.provider_label} တွင် သိမ်းဆည်းပေးသည် ({format_bytes(q.used_bytes)} / {format_bytes(q.max_bytes)})" }
+                                            } else {
+                                                span { "· ဖိုင်ထဲမှ စာသားများကို ထုတ်ယူသိမ်းဆည်းပေးပါမည်" }
+                                            }
                                         } else {
-                                            span { "· Text extracted into database (configure Backblaze B2 / S3 env vars to archive original binaries)" }
+                                            span { "Limit: {format_bytes(q.max_file_bytes)} per file" }
+                                            if q.object_storage_enabled {
+                                                span { "· Originals archived in {q.provider_label} ({format_bytes(q.used_bytes)} / {format_bytes(q.max_bytes)})" }
+                                            } else {
+                                                span { "· Text is extracted and saved to your vault" }
+                                            }
                                         }
                                     }
                                 }
@@ -955,7 +1066,11 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                     class: "rounded-2xl border border-dashed p-8 text-center cursor-pointer flex flex-col items-center gap-2 transition-colors",
                                     style: "border-color: var(--nv-border-strong); background: var(--nv-glass-subtle);",
                                     span { class: "text-sm font-medium",
-                                        if importing_file() { "Importing and indexing files…" } else { "Choose file(s) or drop anywhere" }
+                                        if importing_file() {
+                                            {lang.t("Importing files…", "ဖိုင်များ သွင်းနေပါသည်…")}
+                                        } else {
+                                            {lang.t("Choose file(s) or drop anywhere", "ဖိုင်ရွေးချယ်ပါ သို့မဟုတ် ဆွဲချပါ")}
+                                        }
                                     }
                                     span { class: "text-xs nv-mono opacity-65",
                                         ".md · .zip · .txt · .pdf · .docx · .html · .csv · .json"
@@ -980,7 +1095,10 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                     input {
                         class: "nv-input max-w-xs text-xs",
                         r#type: "search",
-                        placeholder: "Search title, content, source, or tag…",
+                        placeholder: lang.t(
+                            "Search title, content, source, or tag…",
+                            "ခေါင်းစဉ်၊ စာသား၊ ရင်းမြစ် သို့မဟုတ် တဂ် ရှာရန်…",
+                        ),
                         value: "{search_q}",
                         oninput: move |e| search_q.set(e.value()),
                     }
@@ -988,7 +1106,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                         r#type: "button",
                         class: if active_tag().is_none() { "nv-chip nv-chip-active" } else { "nv-chip" },
                         onclick: move |_| active_tag.set(None),
-                        "All"
+                        {lang.t("All", "အားလုံး")}
                     }
                     for tag in all_tags.iter().take(10) {
                         {
@@ -1018,13 +1136,13 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                         r#type: "button",
                         class: if view_mode() == ViewMode::Cards { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
                         onclick: move |_| view_mode.set(ViewMode::Cards),
-                        "Cards"
+                        {lang.t("Cards", "ကတ်ပုံစံ")}
                     }
                     button {
                         r#type: "button",
                         class: if view_mode() == ViewMode::List { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
                         onclick: move |_| view_mode.set(ViewMode::List),
-                        "List"
+                        {lang.t("List", "စာရင်းပုံစံ")}
                     }
                 }
             }
@@ -1032,19 +1150,35 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
             // Items Grid / List / Loading / Empty State
             if items_res.read().is_none() {
                 div { class: "nv-glass p-12 text-center text-sm opacity-70",
-                    "Loading vault items…"
+                    {lang.t("Loading notes…", "မှတ်စုများ ဖွင့်နေပါသည်…")}
                 }
             } else if filtered.is_empty() {
                 div { class: "nv-glass p-12 text-center flex flex-col items-center gap-3",
-                    h2 { class: "text-lg font-semibold m-0", "No matching items in vault" }
+                    h2 { class: "text-lg font-semibold m-0",
+                        if items.is_empty() {
+                            {lang.t("Your vault is empty", "မှတ်စု မရှိသေးပါ")}
+                        } else {
+                            {lang.t("No matching notes found", "ကိုက်ညီသော မှတ်စု မတွေ့ပါ")}
+                        }
+                    }
                     p { class: "text-sm m-0 max-w-md", style: "color: var(--nv-text-secondary);",
-                        "Clear your filter or capture a new Markdown note, URL, or document to start building your knowledge graph."
+                        if items.is_empty() {
+                            {lang.t(
+                                "Create your first Markdown note, clip a web page, or drop a document to start building your graph.",
+                                "သင့်ပထမဆုံး Markdown မှတ်စုကို ရေးပါ၊ ဝဘ်လင့်ခ်သိမ်းပါ သို့မဟုတ် ဖိုင်တစ်ခုသွင်းပြီး စတင်လိုက်ပါ။",
+                            )}
+                        } else {
+                            {lang.t(
+                                "Try clearing your search or tag filter, or create a new note.",
+                                "ရှာဖွေမှု သို့မဟုတ် တဂ်စစ်ထုတ်မှုကို ရှင်းလင်းကြည့်ပါ သို့မဟုတ် မှတ်စုအသစ် ရေးပါ။",
+                            )}
+                        }
                     }
                     button {
                         r#type: "button",
                         class: "nv-btn nv-btn-primary mt-2",
                         onclick: move |_| open_new_note(CaptureTab::Note),
-                        "+ Create Note"
+                        {lang.t("+ New Note", "+ မှတ်စုအသစ်")}
                     }
                 }
             } else if view_mode() == ViewMode::Cards {
@@ -1062,6 +1196,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                 .source_label
                                 .clone()
                                 .unwrap_or_else(|| item.source_kind.as_str().to_string());
+                            let cur_lang = lang;
                             rsx! {
                                 article { key: "{item_id}", class: "nv-glass nv-glass-interactive p-5 flex flex-col justify-between gap-4",
                                     div {
@@ -1090,16 +1225,26 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                     }
 
                                     div { class: "flex flex-col gap-3 pt-3 border-t", style: "border-color: var(--nv-border);",
-                                        div { class: "flex items-center justify-between text-xs", style: "color: var(--nv-text-muted);",
-                                            span { class: "truncate max-w-[180px]", "Source: {source_txt}" }
+                                        div { class: "flex items-center justify-between text-xs gap-2", style: "color: var(--nv-text-muted);",
+                                            span { class: "truncate max-w-[180px]",
+                                                if cur_lang.is_my() {
+                                                    "ရင်းမြစ်: {source_txt}"
+                                                } else {
+                                                    "Source: {source_txt}"
+                                                }
+                                            }
                                             Link {
                                                 to: Route::Graph {
                                                     node: Some(item_id.to_string()),
                                                     q: None,
                                                 },
-                                                class: "nv-mono nv-tabular no-underline hover:underline",
+                                                class: "nv-mono nv-tabular no-underline hover:underline shrink-0",
                                                 style: "color: var(--nv-text-muted);",
-                                                "Linked to {item.linked_count}"
+                                                if cur_lang.is_my() {
+                                                    "အချိတ် {item.linked_count} ခု"
+                                                } else {
+                                                    "{item.linked_count} links"
+                                                }
                                             }
                                         }
 
@@ -1114,26 +1259,40 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                                         match convert_item_to_graph(item_id).await {
                                                             Ok(res) => {
                                                                 items_res.restart();
-                                                                ui.notify(format!(
-                                                                    "Graph updated: +{} nodes, +{} edges ({} concepts)",
-                                                                    res.nodes_created,
-                                                                    res.edges_created,
-                                                                    res.extracted_concepts.len()
-                                                                ));
+                                                                let msg = if cur_lang.is_my() {
+                                                                    format!(
+                                                                        "ဂရပ်သို့ ထည့်ပြီး: အမှတ် +{}၊ အချိတ် +{} (အယူအဆ {} ခု)",
+                                                                        res.nodes_created,
+                                                                        res.edges_created,
+                                                                        res.extracted_concepts.len()
+                                                                    )
+                                                                } else {
+                                                                    format!(
+                                                                        "Graph updated: +{} nodes, +{} links ({} concepts)",
+                                                                        res.nodes_created,
+                                                                        res.edges_created,
+                                                                        res.extracted_concepts.len()
+                                                                    )
+                                                                };
+                                                                ui.notify(msg);
                                                             }
                                                             Err(e) => ui.notify_error(e.to_string()),
                                                         }
                                                         converting_id.set(None);
                                                     });
                                                 },
-                                                if is_converting { "Extracting…" } else { "Convert to graph" }
+                                                if is_converting {
+                                                    {cur_lang.t("Mapping…", "ဂရပ်ထည့်နေသည်…")}
+                                                } else {
+                                                    {cur_lang.t("Add to Graph", "ဂရပ်သို့ထည့်ရန်")}
+                                                }
                                             }
                                             Link {
                                                 to: Route::Verify {
                                                     item: Some(item_id.to_string()),
                                                 },
                                                 class: "nv-btn nv-btn-sm",
-                                                "Verify"
+                                                {cur_lang.t("Verify", "စစ်ဆေးရန်")}
                                             }
                                             if let Some(ref att) = item_attachment {
                                                 a {
@@ -1141,15 +1300,15 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                                     target: "_blank",
                                                     rel: "noopener noreferrer",
                                                     class: "nv-btn nv-btn-sm nv-btn-ghost no-underline",
-                                                    title: "Download original {att.original_filename}",
-                                                    "Original ↓"
+                                                    title: "{att.original_filename}",
+                                                    {cur_lang.t("Original ↓", "မူရင်းဖိုင် ↓")}
                                                 }
                                             }
                                             button {
                                                 r#type: "button",
                                                 class: "nv-btn nv-btn-sm nv-btn-ghost",
                                                 onclick: move |_| open_edit_note(item_edit.clone()),
-                                                "Edit"
+                                                {cur_lang.t("Edit", "ပြင်ရန်")}
                                             }
                                             button {
                                                 r#type: "button",
@@ -1162,16 +1321,18 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                                                 items_res.restart();
                                                                 quota_res.restart();
                                                                 attachments_res.restart();
-                                                                ui.notify_with_undo(
-                                                                    format!("Deleted \"{}\"", backup.title),
-                                                                    backup,
-                                                                );
+                                                                let msg = if cur_lang.is_my() {
+                                                                    format!("“{}” ကို ဖျက်ပြီးပါပြီ", backup.title)
+                                                                } else {
+                                                                    format!("Deleted \"{}\"", backup.title)
+                                                                };
+                                                                ui.notify_with_undo(msg, backup);
                                                             }
                                                             Err(e) => ui.notify_error(e.to_string()),
                                                         }
                                                     });
                                                 },
-                                                "Delete"
+                                                {cur_lang.t("Delete", "ဖျက်ရန်")}
                                             }
                                         }
                                     }
@@ -1185,14 +1346,14 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                 div { class: "nv-glass overflow-x-auto",
                     table { class: "w-full text-left border-collapse text-sm",
                         thead {
-                            tr { class: "border-b text-xs nv-mono uppercase", style: "border-color: var(--nv-border); color: var(--nv-text-muted);",
-                                th { class: "py-3.5 px-4 font-medium", "Title" }
-                                th { class: "py-3.5 px-4 font-medium", "Tags" }
-                                th { class: "py-3.5 px-4 font-medium", "Source" }
-                                th { class: "py-3.5 px-4 font-medium", "Links" }
-                                th { class: "py-3.5 px-4 font-medium", "Status" }
-                                th { class: "py-3.5 px-4 font-medium", "Updated" }
-                                th { class: "py-3.5 px-4 font-medium text-right", "Actions" }
+                            tr { class: "border-b text-xs", style: "border-color: var(--nv-border); color: var(--nv-text-muted);",
+                                th { class: "py-3.5 px-4 font-medium", {lang.t("Title", "ခေါင်းစဉ်")} }
+                                th { class: "py-3.5 px-4 font-medium", {lang.t("Tags", "တဂ်များ")} }
+                                th { class: "py-3.5 px-4 font-medium", {lang.t("Source", "ရင်းမြစ်")} }
+                                th { class: "py-3.5 px-4 font-medium", {lang.t("Links", "အချိတ်")} }
+                                th { class: "py-3.5 px-4 font-medium", {lang.t("Status", "အခြေအနေ")} }
+                                th { class: "py-3.5 px-4 font-medium", {lang.t("Updated", "ရက်စွဲ")} }
+                                th { class: "py-3.5 px-4 font-medium text-right", {lang.t("Actions", "လုပ်ဆောင်ချက်")} }
                             }
                         }
                         tbody {
@@ -1207,6 +1368,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                         .source_label
                                         .clone()
                                         .unwrap_or_else(|| item.source_kind.as_str().to_string());
+                                    let cur_lang = lang;
                                     rsx! {
                                         tr { key: "{item_id}", class: "border-b last:border-b-0", style: "border-color: var(--nv-border);",
                                             td { class: "py-3.5 px-4 font-medium max-w-[280px]",
@@ -1240,27 +1402,32 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                                                 match convert_item_to_graph(item_id).await {
                                                                     Ok(res) => {
                                                                         items_res.restart();
-                                                                        ui.notify(format!("+{} nodes, +{} edges", res.nodes_created, res.edges_created));
+                                                                        let msg = if cur_lang.is_my() {
+                                                                            format!("အမှတ် +{}၊ အချိတ် +{}", res.nodes_created, res.edges_created)
+                                                                        } else {
+                                                                            format!("+{} nodes, +{} links", res.nodes_created, res.edges_created)
+                                                                        };
+                                                                        ui.notify(msg);
                                                                     }
                                                                     Err(e) => ui.notify_error(e.to_string()),
                                                                 }
                                                                 converting_id.set(None);
                                                             });
                                                         },
-                                                        "→ Graph"
+                                                        {cur_lang.t("→ Graph", "→ ဂရပ်")}
                                                     }
                                                     Link {
                                                         to: Route::Verify {
                                                             item: Some(item_id.to_string()),
                                                         },
                                                         class: "nv-btn nv-btn-sm",
-                                                        "Verify"
+                                                        {cur_lang.t("Verify", "စစ်ဆေးရန်")}
                                                     }
                                                     button {
                                                         r#type: "button",
                                                         class: "nv-btn nv-btn-sm nv-btn-ghost",
                                                         onclick: move |_| open_edit_note(item_edit.clone()),
-                                                        "Edit"
+                                                        {cur_lang.t("Edit", "ပြင်ရန်")}
                                                     }
                                                 }
                                             }
@@ -1300,6 +1467,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                     button {
                                         r#type: "button",
                                         class: "nv-btn nv-btn-sm nv-btn-ghost",
+                                        "aria-label": lang.t("Close reader", "စာဖတ်စာမျက်နှာ ပိတ်ရန်"),
                                         onclick: move |_| reading_item.set(None),
                                         "×"
                                     }
@@ -1320,7 +1488,11 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                         rel: "noopener noreferrer",
                                         class: "text-xs nv-mono truncate no-underline",
                                         style: "color: var(--nv-accent);",
-                                        "Source ↗ {url}"
+                                        if lang.is_my() {
+                                            "ရင်းမြစ် ↗ {url}"
+                                        } else {
+                                            "Source ↗ {url}"
+                                        }
                                     }
                                 }
 
@@ -1329,7 +1501,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                         r#type: "button",
                                         class: "nv-btn nv-btn-sm nv-btn-primary",
                                         onclick: move |_| open_edit_note(edit_clone.clone()),
-                                        "Edit Note"
+                                        {lang.t("Edit Note", "မှတ်စု ပြင်ရန်")}
                                     }
                                     Link {
                                         to: Route::Graph {
@@ -1338,7 +1510,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                         },
                                         class: "nv-btn nv-btn-sm",
                                         onclick: move |_| reading_item.set(None),
-                                        "Open in Graph"
+                                        {lang.t("Open in Graph", "ဂရပ်တွင် ကြည့်ရန်")}
                                     }
                                     Link {
                                         to: Route::Verify {
@@ -1346,7 +1518,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                         },
                                         class: "nv-btn nv-btn-sm",
                                         onclick: move |_| reading_item.set(None),
-                                        "Check Facts"
+                                        {lang.t("Verify Facts", "အချက်အလက် စစ်ရန်")}
                                     }
                                     if let Some(ref att) = read_attachment {
                                         a {
@@ -1354,7 +1526,11 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                             target: "_blank",
                                             rel: "noopener noreferrer",
                                             class: "nv-btn nv-btn-sm no-underline",
-                                            "Download Original ({format_bytes(att.size_bytes)})"
+                                            if lang.is_my() {
+                                                "မူရင်းဖိုင် ဒေါင်းလုဒ် ({format_bytes(att.size_bytes)})"
+                                            } else {
+                                                "Download Original ({format_bytes(att.size_bytes)})"
+                                            }
                                         }
                                     }
                                 }

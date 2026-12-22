@@ -398,9 +398,9 @@ mod wasm_graph {
                             item.node.label.clone()
                         };
                     ctx.set_font(if is_hovered || is_selected {
-                        "600 12px 'Inter', -apple-system, sans-serif"
+                        "600 12px 'Plus Jakarta Sans', 'Noto Sans Myanmar', -apple-system, sans-serif"
                     } else {
-                        "500 11px 'Inter', -apple-system, sans-serif"
+                        "500 11.5px 'Plus Jakarta Sans', 'Noto Sans Myanmar', -apple-system, sans-serif"
                     });
                     ctx.set_text_align("center");
                     ctx.set_fill_style_str(if self.is_dark {

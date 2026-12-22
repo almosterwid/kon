@@ -20,6 +20,7 @@ use crate::{
 pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
     let mut ui = use_context::<UiState>();
     let nav = use_navigator();
+    let lang = ui.lang();
     let is_dark = ui.is_dark();
     let is_cyberpunk = ui.is_cyberpunk();
     let reduced = *ui.reduced_motion.read();
@@ -57,7 +58,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
     let mut selected_item = use_signal(|| Option::<KnowledgeItem>::None);
     let mut backlinks = use_signal(Vec::<BacklinkInfo>::new);
 
-    // Manual edge editor & v2 visual connect + interactive node create/delete state
+    // Manual edge editor & visual connect + interactive node create/delete state
     let mut new_edge_target = use_signal(String::new);
     let mut new_edge_relation = use_signal(|| "relates to".to_string());
     let mut edge_busy = use_signal(|| false);
@@ -93,14 +94,14 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                         .cloned()
                 })
             } else if let Some(ref label_q) = q_param {
-                let needle = label_q.trim().to_ascii_lowercase();
+                let needle = label_q.trim().to_lowercase();
                 snap.nodes
                     .iter()
-                    .find(|n| n.label.to_ascii_lowercase() == needle)
+                    .find(|n| n.label.to_lowercase() == needle)
                     .or_else(|| {
                         snap.nodes
                             .iter()
-                            .find(|n| n.label.to_ascii_lowercase().contains(&needle))
+                            .find(|n| n.label.to_lowercase().contains(&needle))
                     })
                     .cloned()
             } else {
@@ -191,7 +192,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
 
     let graph_loading = graph_res.read().is_none();
     let visible_node_count = {
-        let s_q = search().trim().to_ascii_lowercase();
+        let s_q = search().trim().to_lowercase();
         snapshot
             .nodes
             .iter()
@@ -208,7 +209,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                     let hit = n
                         .source_label
                         .as_deref()
-                        .map(|s| s.to_ascii_lowercase().contains(&src.to_ascii_lowercase()))
+                        .map(|s| s.to_lowercase().contains(&src.to_lowercase()))
                         .unwrap_or(false);
                     if !hit {
                         return false;
@@ -220,8 +221,8 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                     }
                 }
                 if !s_q.is_empty() {
-                    let hit_l = n.label.to_ascii_lowercase().contains(&s_q);
-                    let hit_t = n.tags.iter().any(|t| t.to_ascii_lowercase().contains(&s_q));
+                    let hit_l = n.label.to_lowercase().contains(&s_q);
+                    let hit_t = n.tags.iter().any(|t| t.to_lowercase().contains(&s_q));
                     if !(hit_l || hit_t) {
                         return false;
                     }
@@ -243,45 +244,45 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
     rsx! {
         main { class: "flex-1 flex flex-col px-3 sm:px-5 pt-4 pb-5 max-w-[1600px] w-full mx-auto gap-3",
             // Floating Glass Control Bar
-            section { class: "nv-glass px-4 py-3 flex flex-wrap items-center justify-between gap-3",
-                div { class: "flex flex-wrap items-center gap-2 flex-1",
+            section { class: "nv-glass px-4 py-3 flex flex-col gap-2.5",
+                div { class: "flex flex-wrap items-center gap-2",
                     input {
-                        class: "nv-input max-w-[210px] text-xs py-2",
+                        class: "nv-input w-auto min-w-[180px] flex-1 max-w-[260px] text-xs py-2",
                         r#type: "search",
-                        placeholder: "Search nodes or tags…",
+                        placeholder: lang.t("Search nodes or tags…", "အမှတ် သို့မဟုတ် တဂ် ရှာရန်…"),
                         value: "{search}",
                         oninput: move |e| search.set(e.value()),
                     }
 
                     select {
-                        class: "nv-select max-w-[145px] text-xs py-2",
-                        "aria-label": "Filter by tag",
+                        class: "nv-select w-auto min-w-[120px] max-w-[170px] text-xs py-2",
+                        "aria-label": lang.t("Filter by tag", "တဂ်အလိုက် စစ်ထုတ်ရန်"),
                         onchange: move |e| {
                             let v = e.value();
                             selected_tag.set(if v.is_empty() { None } else { Some(v) });
                         },
-                        option { value: "", "All tags" }
+                        option { value: "", {lang.t("All tags", "တဂ်အားလုံး")} }
                         for t in &tags {
                             option { value: "{t}", "#{t}" }
                         }
                     }
 
                     select {
-                        class: "nv-select max-w-[165px] text-xs py-2",
-                        "aria-label": "Filter by source",
+                        class: "nv-select w-auto min-w-[130px] max-w-[185px] text-xs py-2",
+                        "aria-label": lang.t("Filter by source", "ရင်းမြစ်အလိုက် စစ်ထုတ်ရန်"),
                         onchange: move |e| {
                             let v = e.value();
                             selected_source.set(if v.is_empty() { None } else { Some(v) });
                         },
-                        option { value: "", "All sources" }
+                        option { value: "", {lang.t("All sources", "ရင်းမြစ်အားလုံး")} }
                         for s in &sources {
                             option { value: "{s}", "{s}" }
                         }
                     }
 
                     select {
-                        class: "nv-select max-w-[145px] text-xs py-2",
-                        "aria-label": "Filter by verification status",
+                        class: "nv-select w-auto min-w-[140px] max-w-[190px] text-xs py-2",
+                        "aria-label": lang.t("Filter by verification status", "စစ်ဆေးမှုအခြေအနေအလိုက် စစ်ထုတ်ရန်"),
                         onchange: move |e| {
                             selected_status.set(match e.value().as_str() {
                                 "verified" => Some(VerificationStatus::Verified),
@@ -290,56 +291,67 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                 _ => None,
                             });
                         },
-                        option { value: "", "All statuses" }
-                        option { value: "verified", "Verified (Green)" }
-                        option { value: "disputed", "Disputed (Amber)" }
-                        option { value: "unchecked", "Unchecked (Gray)" }
+                        option { value: "", {lang.t("All statuses", "အခြေအနေအားလုံး")} }
+                        option { value: "verified", {lang.t("Verified", "အတည်ပြုပြီး")} }
+                        option { value: "disputed", {lang.t("Disputed", "ကွဲလွဲချက်ရှိ")} }
+                        option { value: "unchecked", {lang.t("Unchecked", "မစစ်ဆေးရသေး")} }
                     }
 
                     button {
                         r#type: "button",
-                        class: if orphans_only() { "nv-chip nv-chip-active nv-mono" } else { "nv-chip nv-mono" },
-                        title: "Show unlinked orphan nodes with 0 connections",
+                        class: if orphans_only() { "nv-chip nv-chip-active" } else { "nv-chip" },
+                        title: lang.t("Show unlinked nodes with 0 connections", "ချိတ်ဆက်မှုမရှိသေးသော အမှတ်များသာ ပြရန်"),
                         onclick: move |_| orphans_only.set(!orphans_only()),
-                        "Orphans ({orphan_count})"
+                        if lang.is_my() {
+                            "မချိတ်ရသေး ({orphan_count})"
+                        } else {
+                            "Unlinked ({orphan_count})"
+                        }
                     }
 
                     button {
                         r#type: "button",
                         class: if show_new_node() { "nv-btn nv-btn-sm nv-btn-primary" } else { "nv-btn nv-btn-sm" },
                         onclick: move |_| show_new_node.set(!show_new_node()),
-                        "+ Node"
+                        {lang.t("+ Node", "+ အမှတ်အသစ်")}
                     }
 
                     button {
                         r#type: "button",
                         class: if connect_mode() { "nv-btn nv-btn-sm nv-btn-primary" } else { "nv-btn nv-btn-sm" },
-                        title: "Visually connect any two nodes (or hold Shift and drag between nodes anytime)",
+                        title: lang.t(
+                            "Connect any two nodes visually (or hold Shift and drag anytime)",
+                            "မည်သည့်အမှတ်နှစ်ခုကိုမဆို ချိတ်ဆက်ရန် (သို့မဟုတ် Shift + ဆွဲချပါ)",
+                        ),
                         onclick: move |_| connect_mode.set(!connect_mode()),
-                        if connect_mode() { "Connecting ●" } else { "Connect Nodes" }
+                        if connect_mode() {
+                            {lang.t("Connecting ●", "ချိတ်ဆက်နေသည် ●")}
+                        } else {
+                            {lang.t("Connect Nodes", "အမှတ်ချိတ်ဆက်ရန်")}
+                        }
                     }
                 }
 
-                // Right Controls: Color Mode + Global/Local + Zoom + Fit/Export
-                div { class: "flex flex-wrap items-center gap-2",
+                // Bottom Toolbar Row: Color Mode + Global/Local + Zoom + Fit/Export
+                div { class: "flex flex-wrap items-center justify-between gap-2 pt-2 border-t", style: "border-color: var(--nv-border);",
                     div { class: "nv-seg",
                         button {
                             r#type: "button",
                             class: if color_mode() == ColorMode::Status { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
                             onclick: move |_| color_mode.set(ColorMode::Status),
-                            "Status"
+                            {lang.t("Status", "အခြေအနေ")}
                         }
                         button {
                             r#type: "button",
                             class: if color_mode() == ColorMode::Type { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
                             onclick: move |_| color_mode.set(ColorMode::Type),
-                            "Type"
+                            {lang.t("Type", "အမျိုးအစား")}
                         }
                         button {
                             r#type: "button",
                             class: if color_mode() == ColorMode::Tag { "nv-seg-btn nv-seg-btn-active" } else { "nv-seg-btn" },
                             onclick: move |_| color_mode.set(ColorMode::Tag),
-                            "Tag"
+                            {lang.t("Tag", "တဂ်")}
                         }
                     }
 
@@ -347,9 +359,13 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                         r#type: "button",
                         class: if local_mode() { "nv-btn nv-btn-sm nv-btn-ember" } else { "nv-btn nv-btn-sm" },
                         disabled: selected_node.read().is_none(),
-                        title: "Select a node first to isolate its local neighborhood",
+                        title: lang.t("Select a node first to isolate its neighborhood", "အနီးနားချိတ်ဆက်မှုသာ ကြည့်ရန် အမှတ်တစ်ခု အရင်ရွေးပါ"),
                         onclick: move |_| local_mode.set(!local_mode()),
-                        if local_mode() { "Local Graph" } else { "Global Graph" }
+                        if local_mode() {
+                            {lang.t("Local View", "အနီးနားသာ")}
+                        } else {
+                            {lang.t("Full Graph", "ဂရပ်အပြည့်")}
+                        }
                     }
 
                     if local_mode() {
@@ -357,7 +373,11 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                             r#type: "button",
                             class: "nv-btn nv-btn-sm nv-mono",
                             onclick: move |_| local_depth.set(if local_depth() == 1 { 2 } else { 1 }),
-                            "{local_depth()}-hop"
+                            if lang.is_my() {
+                                "အဆင့် {local_depth()}"
+                            } else {
+                                "{local_depth()}-hop"
+                            }
                         }
                     }
 
@@ -366,7 +386,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                         button {
                             r#type: "button",
                             class: "nv-seg-btn nv-mono px-2",
-                            "aria-label": "Zoom out",
+                            "aria-label": lang.t("Zoom out", "ချုံ့ရန်"),
                             onclick: move |_| zoom_req.set((zoom_req().0 + 1, 0.84)),
                             "−"
                         }
@@ -376,7 +396,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                         button {
                             r#type: "button",
                             class: "nv-seg-btn nv-mono px-2",
-                            "aria-label": "Zoom in",
+                            "aria-label": lang.t("Zoom in", "ချဲ့ရန်"),
                             onclick: move |_| zoom_req.set((zoom_req().0 + 1, 1.18)),
                             "+"
                         }
@@ -386,13 +406,13 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                         r#type: "button",
                         class: "nv-btn nv-btn-sm",
                         onclick: move |_| fit_trigger.set(fit_trigger() + 1),
-                        "Fit"
+                        {lang.t("Fit", "ချိန်ညှိ")}
                     }
                     button {
                         r#type: "button",
                         class: "nv-btn nv-btn-sm",
                         onclick: move |_| reheat_trigger.set(reheat_trigger() + 1),
-                        "Relax"
+                        {lang.t("Re-layout", "ပြန်စီရန်")}
                     }
                     a {
                         href: "/api/export/graph.svg?theme={theme_q}",
@@ -407,34 +427,46 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                 }
             }
 
-            // Interactive Connect Mode Strip (shown when Connect Mode is active)
+            // Interactive Connect Mode Strip
             if connect_mode() {
                 section { class: "nv-glass-strong px-4 py-2.5 flex flex-wrap items-center justify-between gap-3",
                     div { class: "flex flex-wrap items-center gap-2 text-xs",
                         span { class: "nv-dot", style: "background: var(--nv-accent);" }
-                        span { class: "font-medium", "Visual Connect Mode:" }
+                        span { class: "font-medium",
+                            {lang.t("Visual Connect Mode:", "ချိတ်ဆက်မှု မုဒ်:")}
+                        }
                         span { style: "color: var(--nv-text-secondary);",
-                            "Click or drag from any node to any other node (no restrictions). Press Esc to cancel."
+                            {lang.t(
+                                "Click or drag from any node to another to link them. Press Esc to cancel.",
+                                "အမှတ်တစ်ခုမှ အခြားအမှတ်တစ်ခုသို့ နှိပ်၍ သို့မဟုတ် ဆွဲချပြီး ချိတ်ဆက်ပါ။ ပိတ်ရန် Esc နှိပ်ပါ။",
+                            )}
                         }
                     }
                     div { class: "flex flex-wrap items-center gap-1.5",
-                        for rel_opt in ["relates to", "supports", "contradicts", "extends", "cites"] {
+                        for (rel_val, rel_lbl) in [
+                            ("relates to", lang.t("relates to", "ဆက်စပ်သည်")),
+                            ("supports", lang.t("supports", "ထောက်ခံသည်")),
+                            ("contradicts", lang.t("contradicts", "ဆန့်ကျင်သည်")),
+                            ("extends", lang.t("extends", "တိုးချဲ့သည်")),
+                            ("cites", lang.t("cites", "ကိုးကားသည်")),
+                        ] {
                             {
-                                let active_rel = connect_relation().eq_ignore_ascii_case(rel_opt);
+                                let active_rel = connect_relation().eq_ignore_ascii_case(rel_val)
+                                    || connect_relation() == rel_lbl;
                                 rsx! {
                                     button {
-                                        key: "{rel_opt}",
+                                        key: "{rel_val}",
                                         r#type: "button",
-                                        class: if active_rel { "nv-chip nv-chip-active nv-mono text-[0.7rem]" } else { "nv-chip nv-mono text-[0.7rem]" },
-                                        onclick: move |_| connect_relation.set(rel_opt.to_string()),
-                                        "{rel_opt}"
+                                        class: if active_rel { "nv-chip nv-chip-active text-[0.72rem]" } else { "nv-chip text-[0.72rem]" },
+                                        onclick: move |_| connect_relation.set(rel_lbl.to_string()),
+                                        "{rel_lbl}"
                                     }
                                 }
                             }
                         }
                         input {
-                            class: "nv-input text-xs py-1 max-w-[140px]",
-                            placeholder: "Custom label…",
+                            class: "nv-input text-xs py-1 max-w-[150px]",
+                            placeholder: lang.t("Custom label…", "ကိုယ်ပိုင်အမည်…"),
                             value: "{connect_relation}",
                             oninput: move |e| connect_relation.set(e.value()),
                         }
@@ -442,7 +474,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                             r#type: "button",
                             class: "nv-btn nv-btn-sm nv-btn-ghost",
                             onclick: move |_| connect_mode.set(false),
-                            "Done"
+                            {lang.t("Done", "ပြီးပါပြီ")}
                         }
                     }
                 }
@@ -466,6 +498,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                             .collect();
                         let summary = Some(new_node_summary().trim().to_string())
                             .filter(|s| !s.is_empty());
+                        let cur_lang = ui.lang();
                         node_busy.set(true);
                         spawn(async move {
                             match create_graph_node(label.clone(), kind, tags, summary).await {
@@ -479,7 +512,12 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                     graph_res.restart();
                                     let next_tick = focus_req().0 + 1;
                                     focus_req.set((next_tick, Some(cid)));
-                                    ui.notify(format!("Created node \"{label}\""));
+                                    let msg = if cur_lang.is_my() {
+                                        format!("“{label}” အမှတ်အသစ် ထည့်သွင်းပြီးပါပြီ")
+                                    } else {
+                                        format!("Created node \"{label}\"")
+                                    };
+                                    ui.notify(msg);
                                 }
                                 Err(e) => ui.notify_error(e.to_string()),
                             }
@@ -487,39 +525,47 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                         });
                     },
                     label { class: "flex flex-col gap-1 text-xs flex-1 min-w-[180px]",
-                        span { style: "color: var(--nv-text-muted);", "Node Label" }
+                        span { style: "color: var(--nv-text-muted);",
+                            {lang.t("Node Label", "အမှတ်အမည်")}
+                        }
                         input {
                             class: "nv-input text-xs py-1.5",
                             required: true,
-                            placeholder: "e.g. Transformer Scaling Laws",
+                            placeholder: lang.t("e.g., Transformer Scaling Laws", "ဥပမာ - ပုဂံခေတ် ဗိသုကာ"),
                             value: "{new_node_label}",
                             oninput: move |e| new_node_label.set(e.value()),
                         }
                     }
-                    label { class: "flex flex-col gap-1 text-xs w-[125px]",
-                        span { style: "color: var(--nv-text-muted);", "Kind" }
+                    label { class: "flex flex-col gap-1 text-xs w-[135px]",
+                        span { style: "color: var(--nv-text-muted);",
+                            {lang.t("Kind", "အမျိုးအစား")}
+                        }
                         select {
                             class: "nv-select text-xs py-1.5",
                             onchange: move |e| new_node_kind.set(NodeKind::from_str_lossy(&e.value())),
-                            option { value: "concept", selected: new_node_kind() == NodeKind::Concept, "Concept ◆" }
-                            option { value: "note", selected: new_node_kind() == NodeKind::Note, "Note ●" }
-                            option { value: "source", selected: new_node_kind() == NodeKind::Source, "Source ■" }
+                            option { value: "concept", selected: new_node_kind() == NodeKind::Concept, {lang.t("Concept ◆", "အယူအဆ ◆")} }
+                            option { value: "note", selected: new_node_kind() == NodeKind::Note, {lang.t("Note ●", "မှတ်စု ●")} }
+                            option { value: "source", selected: new_node_kind() == NodeKind::Source, {lang.t("Source ■", "ရင်းမြစ် ■")} }
                         }
                     }
                     label { class: "flex flex-col gap-1 text-xs w-[170px]",
-                        span { style: "color: var(--nv-text-muted);", "Tags (optional)" }
+                        span { style: "color: var(--nv-text-muted);",
+                            {lang.t("Tags (optional)", "တဂ်များ (ရွေးချယ်ခွင့်)")}
+                        }
                         input {
                             class: "nv-input nv-mono text-xs py-1.5",
-                            placeholder: "ai, scaling",
+                            placeholder: lang.t("ai, study", "သမိုင်း, လေ့လာမှု"),
                             value: "{new_node_tags}",
                             oninput: move |e| new_node_tags.set(e.value()),
                         }
                     }
                     label { class: "flex flex-col gap-1 text-xs flex-1 min-w-[180px]",
-                        span { style: "color: var(--nv-text-muted);", "Summary (optional)" }
+                        span { style: "color: var(--nv-text-muted);",
+                            {lang.t("Summary (optional)", "အကျဉ်းချုပ် (ရွေးချယ်ခွင့်)")}
+                        }
                         input {
                             class: "nv-input text-xs py-1.5",
-                            placeholder: "Short description…",
+                            placeholder: lang.t("Short description…", "အကျဉ်းချုပ် ရေးရန်…"),
                             value: "{new_node_summary}",
                             oninput: move |e| new_node_summary.set(e.value()),
                         }
@@ -529,13 +575,17 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                             r#type: "submit",
                             class: "nv-btn nv-btn-sm nv-btn-primary",
                             disabled: node_busy(),
-                            if node_busy() { "Adding…" } else { "Create Node" }
+                            if node_busy() {
+                                {lang.t("Creating…", "ထည့်နေပါသည်…")}
+                            } else {
+                                {lang.t("Create Node", "အမှတ်ထည့်ရန်")}
+                            }
                         }
                         button {
                             r#type: "button",
                             class: "nv-btn nv-btn-sm nv-btn-ghost",
                             onclick: move |_| show_new_node.set(false),
-                            "Cancel"
+                            {lang.t("Cancel", "မလုပ်တော့ပါ")}
                         }
                     }
                 }
@@ -551,15 +601,23 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                     },
                     if graph_loading {
                         div { class: "h-[74vh] flex items-center justify-center text-sm opacity-70",
-                            "Loading knowledge graph…"
+                            {lang.t("Loading knowledge graph…", "ဗဟုသုတဂရပ်ကို ဖွင့်နေပါသည်…")}
                         }
                     } else if snapshot.nodes.is_empty() {
                         div { class: "h-[72vh] flex flex-col items-center justify-center gap-3 text-sm opacity-75",
-                            span { "Your knowledge graph has no nodes yet." }
-                            Link {
-                                to: Route::Collection { edit: Some("new".into()) },
-                                class: "nv-btn nv-btn-primary nv-btn-sm",
-                                "Add notes in Collection"
+                            span { {lang.t("Your knowledge graph has no nodes yet.", "ဂရပ်တွင် အမှတ်များ မရှိသေးပါ။")} }
+                            div { class: "flex items-center gap-2",
+                                button {
+                                    r#type: "button",
+                                    class: "nv-btn nv-btn-primary nv-btn-sm",
+                                    onclick: move |_| show_new_node.set(true),
+                                    {lang.t("+ Create First Node", "+ ပထမဆုံး အမှတ်ထည့်ရန်")}
+                                }
+                                Link {
+                                    to: Route::Collection { edit: Some("new".into()) },
+                                    class: "nv-btn nv-btn-sm",
+                                    {lang.t("Write a Note", "မှတ်စုရေးရန်")}
+                                }
                             }
                         }
                     } else {
@@ -595,6 +653,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                 let rel = connect_relation();
                                 let src_label = src.label.clone();
                                 let dst_label = dst.label.clone();
+                                let cur_lang = ui.lang();
                                 spawn(async move {
                                     match create_graph_edge(src.id, dst.id, rel.clone()).await {
                                         Ok(created) => {
@@ -606,11 +665,18 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                                     }
                                                 }
                                             }
-                                            ui.notify(if created {
-                                                format!("Connected \"{src_label}\" → \"{dst_label}\" ({rel})")
+                                            let msg = if created {
+                                                if cur_lang.is_my() {
+                                                    format!("“{src_label}” → “{dst_label}” ချိတ်ဆက်ပြီးပါပြီ ({rel})")
+                                                } else {
+                                                    format!("Connected \"{src_label}\" → \"{dst_label}\" ({rel})")
+                                                }
+                                            } else if cur_lang.is_my() {
+                                                format!("“{src_label}” နှင့် “{dst_label}” ကို ချိတ်ဆက်ထားပြီးသားဖြစ်ပါသည်")
                                             } else {
-                                                format!("\"{src_label}\" and \"{dst_label}\" already share that link")
-                                            });
+                                                format!("\"{src_label}\" and \"{dst_label}\" are already connected")
+                                            };
+                                            ui.notify(msg);
                                         }
                                         Err(e) => ui.notify_error(e.to_string()),
                                     }
@@ -619,13 +685,19 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                             on_delete_key: Some(EventHandler::new(move |target: GraphNode| {
                                 let nid = target.id;
                                 let label = target.label.clone();
+                                let cur_lang = ui.lang();
                                 spawn(async move {
                                     match delete_graph_node(nid, false).await {
                                         Ok(true) => {
                                             selected_node.set(None);
                                             delete_confirm_id.set(None);
                                             graph_res.restart();
-                                            ui.notify(format!("Deleted node \"{label}\" from graph"));
+                                            let msg = if cur_lang.is_my() {
+                                                format!("“{label}” ကို ဂရပ်မှ ဖယ်ရှားပြီးပါပြီ")
+                                            } else {
+                                                format!("Removed \"{label}\" from graph")
+                                            };
+                                            ui.notify(msg);
                                         }
                                         Ok(false) => {}
                                         Err(e) => ui.notify_error(e.to_string()),
@@ -636,13 +708,26 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                     }
 
                     // Bottom-left Telemetry & Shape Legend
-                    div { class: "absolute bottom-4 left-4 nv-glass-strong px-3.5 py-2 rounded-xl flex flex-wrap items-center gap-4 text-[0.72rem] nv-mono",
-                        if visible_node_count != snapshot.nodes.len() {
-                            span { "{visible_node_count} / {snapshot.nodes.len()} nodes · {snapshot.edges.len()} edges" }
-                        } else {
-                            span { "{snapshot.nodes.len()} nodes · {snapshot.edges.len()} edges" }
+                    div { class: "absolute bottom-4 left-4 nv-glass-strong px-3.5 py-2 rounded-xl flex flex-wrap items-center gap-3 text-[0.72rem]",
+                        span { class: "nv-mono nv-tabular",
+                            if lang.is_my() {
+                                if visible_node_count != snapshot.nodes.len() {
+                                    "အမှတ် {visible_node_count}/{snapshot.nodes.len()} · အချိတ် {snapshot.edges.len()}"
+                                } else {
+                                    "အမှတ် {snapshot.nodes.len()} · အချိတ် {snapshot.edges.len()}"
+                                }
+                            } else if visible_node_count != snapshot.nodes.len() {
+                                "{visible_node_count} / {snapshot.nodes.len()} nodes · {snapshot.edges.len()} links"
+                            } else {
+                                "{snapshot.nodes.len()} nodes · {snapshot.edges.len()} links"
+                            }
                         }
-                        span { class: "opacity-65", "● Note   ◆ Concept   ■ Source   ·   Shift+Drag to connect   ·   Del to remove" }
+                        span { class: "opacity-65",
+                            {lang.t(
+                                "● Note  ◆ Concept  ■ Source · Shift+Drag to connect · Del to remove",
+                                "● မှတ်စု  ◆ အယူအဆ  ■ ရင်းမြစ် · Shift+Drag ဖြင့်ချိတ် · Del ဖြင့်ဖျက်",
+                            )}
+                        }
                     }
 
                     // Hover Peek Card (bottom-right)
@@ -657,8 +742,12 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                     "{summary}"
                                 }
                             }
-                            span { class: "text-[0.68rem] nv-mono opacity-65",
-                                "{peek.kind.as_str()} · {peek.degree} connections"
+                            span { class: "text-[0.68rem] opacity-65",
+                                if lang.is_my() {
+                                    "{lang.node_kind_label(peek.kind)} · အချိတ် {peek.degree} ခု"
+                                } else {
+                                    "{lang.node_kind_label(peek.kind)} · {peek.degree} links"
+                                }
                             }
                         }
                     }
@@ -675,18 +764,24 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                             .filter(|n| n.id != node_id)
                             .cloned()
                             .collect();
+                        let cur_lang = lang;
                         rsx! {
                             aside { class: "md:col-span-4 nv-glass-strong p-5 flex flex-col gap-4 max-h-[76vh] overflow-y-auto",
                                 div { class: "flex items-start justify-between gap-2",
-                                    div { class: "flex flex-col gap-1.5",
-                                        span { class: "nv-mono text-[0.68rem] uppercase tracking-[0.14em]", style: "color: var(--nv-text-muted);",
-                                            "{node.kind.as_str()} · {node.degree} connections"
+                                    div { class: "flex flex-col gap-1",
+                                        span { class: "text-xs", style: "color: var(--nv-text-muted);",
+                                            if cur_lang.is_my() {
+                                                "{cur_lang.node_kind_label(node.kind)} · အချိတ် {node.degree} ခု"
+                                            } else {
+                                                "{cur_lang.node_kind_label(node.kind)} · {node.degree} links"
+                                            }
                                         }
                                         h2 { class: "text-lg font-semibold leading-snug m-0", "{node.label}" }
                                     }
                                     button {
                                         r#type: "button",
                                         class: "nv-btn nv-btn-sm nv-btn-ghost",
+                                        "aria-label": cur_lang.t("Close inspector", "အသေးစိတ် ပိတ်ရန်"),
                                         onclick: move |_| selected_node.set(None),
                                         "×"
                                     }
@@ -704,7 +799,11 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                         r#type: "button",
                                         class: if local_mode() { "nv-btn nv-btn-sm nv-btn-ember" } else { "nv-btn nv-btn-sm" },
                                         onclick: move |_| local_mode.set(!local_mode()),
-                                        if local_mode() { "Show Global" } else { "Local Graph" }
+                                        if local_mode() {
+                                            {cur_lang.t("Show Full Graph", "ဂရပ်အပြည့်ပြရန်")}
+                                        } else {
+                                            {cur_lang.t("Local View", "အနီးနားသာပြရန်")}
+                                        }
                                     }
                                     button {
                                         r#type: "button",
@@ -720,7 +819,11 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                             pinned_nodes.set(set);
                                             pin_req.set((pin_req().0 + 1, Some((node_id, next_pin))));
                                         },
-                                        if is_pinned { "Unpin" } else { "Pin Node" }
+                                        if is_pinned {
+                                            {cur_lang.t("Unpin", "ပင်ဖြုတ်ရန်")}
+                                        } else {
+                                            {cur_lang.t("Pin", "ပင်ထိုးရန်")}
+                                        }
                                     }
                                     if let Some(item_id) = node.knowledge_item_id {
                                         Link {
@@ -728,14 +831,14 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                                 edit: Some(item_id.to_string()),
                                             },
                                             class: "nv-btn nv-btn-sm",
-                                            "Edit Note"
+                                            {cur_lang.t("Edit Note", "မှတ်စုပြင်ရန်")}
                                         }
                                         Link {
                                             to: Route::Verify {
                                                 item: Some(item_id.to_string()),
                                             },
                                             class: "nv-btn nv-btn-sm nv-btn-primary",
-                                            "Fact-Check"
+                                            {cur_lang.t("Verify", "စစ်ဆေးရန်")}
                                         }
                                     }
                                     if delete_confirm_id() == Some(node_id) {
@@ -754,13 +857,22 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                                                     selected_node.set(None);
                                                                     delete_confirm_id.set(None);
                                                                     graph_res.restart();
-                                                                    ui.notify(format!("Removed \"{lbl}\" from graph"));
+                                                                    let msg = if cur_lang.is_my() {
+                                                                        format!("“{lbl}” ကို ဂရပ်မှ ဖယ်ရှားပြီးပါပြီ")
+                                                                    } else {
+                                                                        format!("Removed \"{lbl}\" from graph")
+                                                                    };
+                                                                    ui.notify(msg);
                                                                 }
                                                                 Err(e) => ui.notify_error(e.to_string()),
                                                             }
                                                         });
                                                     },
-                                                    if has_backing { "Remove Node Only" } else { "Confirm Delete" }
+                                                    if has_backing {
+                                                        {cur_lang.t("Remove Node Only", "အမှတ်သာ ဖျက်ရန်")}
+                                                    } else {
+                                                        {cur_lang.t("Delete Node", "အမှတ် ဖျက်ရန်")}
+                                                    }
                                                 }
                                                 if has_backing {
                                                     {
@@ -778,13 +890,18 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                                                                 delete_confirm_id.set(None);
                                                                                 ui.bump_vault();
                                                                                 graph_res.restart();
-                                                                                ui.notify(format!("Deleted \"{lbl}\" and its note"));
+                                                                                let msg = if cur_lang.is_my() {
+                                                                                    format!("“{lbl}” နှင့် မှတ်စုကိုပါ ဖျက်ပြီးပါပြီ")
+                                                                                } else {
+                                                                                    format!("Deleted \"{lbl}\" and its note")
+                                                                                };
+                                                                                ui.notify(msg);
                                                                             }
                                                                             Err(e) => ui.notify_error(e.to_string()),
                                                                         }
                                                                     });
                                                                 },
-                                                                "Delete Node + Note"
+                                                                {cur_lang.t("Delete Node + Note", "အမှတ် + မှတ်စု ဖျက်ရန်")}
                                                             }
                                                         }
                                                     }
@@ -793,7 +910,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                                     r#type: "button",
                                                     class: "nv-btn nv-btn-sm nv-btn-ghost",
                                                     onclick: move |_| delete_confirm_id.set(None),
-                                                    "Cancel"
+                                                    {cur_lang.t("Cancel", "မလုပ်တော့ပါ")}
                                                 }
                                             }
                                         }
@@ -803,7 +920,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                             class: "nv-btn nv-btn-sm nv-btn-ghost",
                                             style: "color: var(--nv-disputed);",
                                             onclick: move |_| delete_confirm_id.set(Some(node_id)),
-                                            "Delete Node"
+                                            {cur_lang.t("Delete Node", "အမှတ်ဖျက်ရန်")}
                                         }
                                     }
                                 }
@@ -818,7 +935,11 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                                 rel: "noopener noreferrer",
                                                 class: "block text-xs nv-mono mb-3 truncate no-underline",
                                                 style: "color: var(--nv-accent);",
-                                                "Source ↗ {url}"
+                                                if cur_lang.is_my() {
+                                                    "ရင်းမြစ် ↗ {url}"
+                                                } else {
+                                                    "Source ↗ {url}"
+                                                }
                                             }
                                         }
                                         MarkdownPreview { content: item.content }
@@ -828,21 +949,24 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                         }
                                     } else {
                                         p { class: "text-xs m-0 opacity-65",
-                                            "Concept anchor node extracted from note links."
+                                            {cur_lang.t(
+                                                "Concept node linked to your notes.",
+                                                "မှတ်စုများနှင့် ချိတ်ဆက်ထားသော အယူအဆအမှတ်။",
+                                            )}
                                         }
                                     }
                                 }
 
                                 // Manual Edge Creator
                                 div { class: "rounded-2xl border p-3.5 flex flex-col gap-2.5", style: "border-color: var(--nv-border); background: var(--nv-glass-subtle);",
-                                    span { class: "text-[0.68rem] uppercase tracking-[0.12em] nv-mono", style: "color: var(--nv-text-muted);",
-                                        "Connect to Another Node"
+                                    span { class: "text-xs font-medium", style: "color: var(--nv-text-secondary);",
+                                        {cur_lang.t("Connect to Another Node", "အခြားအမှတ်နှင့် ချိတ်ဆက်ရန်")}
                                     }
                                     select {
                                         class: "nv-select text-xs py-1.5",
                                         value: "{new_edge_target}",
                                         onchange: move |e| new_edge_target.set(e.value()),
-                                        option { value: "", "Choose target node…" }
+                                        option { value: "", {cur_lang.t("Choose target node…", "ချိတ်ဆက်မည့်အမှတ် ရွေးပါ…")} }
                                         for cand in other_nodes {
                                             option { value: "{cand.id}", "{cand.label}" }
                                         }
@@ -850,7 +974,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                     div { class: "flex items-center gap-2",
                                         input {
                                             class: "nv-input text-xs py-1.5 flex-1",
-                                            placeholder: "Relation (e.g. supports, builds on)",
+                                            placeholder: cur_lang.t("Relation (e.g., supports, relates to)", "ဆက်စပ်မှု (ဥပမာ - ထောက်ခံသည်)"),
                                             value: "{new_edge_relation}",
                                             oninput: move |e| new_edge_relation.set(e.value()),
                                         }
@@ -873,9 +997,9 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                                                 backlinks.set(bl);
                                                             }
                                                             ui.notify(if created {
-                                                                "Link added to graph"
+                                                                cur_lang.t("Link added to graph", "ချိတ်ဆက်မှု ထည့်သွင်းပြီးပါပြီ")
                                                             } else {
-                                                                "Connection already exists"
+                                                                cur_lang.t("Connection already exists", "ဤချိတ်ဆက်မှု ရှိပြီးသားဖြစ်ပါသည်")
                                                             });
                                                         }
                                                         Err(e) => ui.notify_error(e.to_string()),
@@ -883,18 +1007,24 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                                     edge_busy.set(false);
                                                 });
                                             },
-                                            "Add Link"
+                                            {cur_lang.t("Add Link", "ချိတ်ဆက်ရန်")}
                                         }
                                     }
                                 }
 
                                 // Backlinks & Outgoing Connections Panel
                                 div { class: "flex flex-col gap-2",
-                                    h3 { class: "text-xs uppercase tracking-[0.12em] nv-mono m-0", style: "color: var(--nv-text-muted);",
-                                        "Backlinks & Neighbors ({backlinks.read().len()})"
+                                    h3 { class: "text-xs font-medium m-0", style: "color: var(--nv-text-muted);",
+                                        if cur_lang.is_my() {
+                                            "ချိတ်ဆက်ထားသော အမှတ်များ ({backlinks.read().len()})"
+                                        } else {
+                                            "Connected Nodes ({backlinks.read().len()})"
+                                        }
                                     }
                                     if backlinks.read().is_empty() {
-                                        p { class: "text-xs m-0 opacity-65", "No linked neighbors yet." }
+                                        p { class: "text-xs m-0 opacity-65",
+                                            {cur_lang.t("No connected nodes yet.", "ချိတ်ဆက်ထားသော အမှတ် မရှိသေးပါ။")}
+                                        }
                                     } else {
                                         div { class: "flex flex-col gap-1.5",
                                             for bl in backlinks.read().clone() {
@@ -912,14 +1042,15 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                                                 class: "flex-1 min-w-0 text-left bg-transparent border-none p-0 text-inherit cursor-pointer flex flex-col",
                                                                 onclick: move |_| focus_fn(tid),
                                                                 span { class: "text-xs font-medium truncate hover:underline", "{bl.label}" }
-                                                                span { class: "text-[0.7rem] nv-mono opacity-65", "{arrow} {bl.relation}" }
+                                                                span { class: "text-[0.7rem] opacity-65", "{arrow} {bl.relation}" }
                                                             }
                                                             div { class: "flex items-center gap-1.5 shrink-0",
                                                                 StatusBadge { status: bl.verification_status }
                                                                 button {
                                                                     r#type: "button",
                                                                     class: "nv-btn nv-btn-sm nv-btn-ghost px-1.5 py-0.5",
-                                                                    title: "Remove connection",
+                                                                    title: cur_lang.t("Remove link", "ချိတ်ဆက်မှု ဖျက်ရန်"),
+                                                                    "aria-label": cur_lang.t("Remove link", "ချိတ်ဆက်မှု ဖျက်ရန်"),
                                                                     onclick: move |_| {
                                                                         spawn(async move {
                                                                             match delete_graph_edge(eid).await {
@@ -928,7 +1059,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                                                                     if let Ok(next_bl) = get_node_backlinks(node_id).await {
                                                                                         backlinks.set(next_bl);
                                                                                     }
-                                                                                    ui.notify("Connection removed");
+                                                                                    ui.notify(cur_lang.t("Link removed", "ချိတ်ဆက်မှု ဖျက်ပြီးပါပြီ"));
                                                                                 }
                                                                                 Err(e) => ui.notify_error(e.to_string()),
                                                                             }

@@ -11,6 +11,7 @@ use crate::{
 enum PaletteAction {
     Navigate(Route),
     ToggleTheme,
+    ToggleLanguage,
     ToggleMotion,
 }
 
@@ -27,6 +28,7 @@ pub fn CommandPalette() -> Element {
     let mut ui = use_context::<UiState>();
     let nav = use_navigator();
     let is_open = *ui.command_palette_open.read();
+    let lang = ui.lang();
 
     let mut query = use_signal(String::new);
     let mut active_idx = use_signal(|| 0usize);
@@ -52,72 +54,126 @@ pub fn CommandPalette() -> Element {
         .cloned()
         .unwrap_or_default();
 
-    let q = query().trim().to_ascii_lowercase();
+    let q = query().trim().to_lowercase();
     let mut entries: Vec<PaletteEntry> = Vec::new();
+    let grp_actions = lang.t("Actions", "လုပ်ဆောင်ချက်");
+    let grp_notes = lang.t("Notes", "မှတ်စု");
 
     // Quick actions
     let quick_actions = [
         PaletteEntry {
-            group: "Actions",
-            title: "New Markdown Note".into(),
-            subtitle: "Open Collection editor".into(),
+            group: grp_actions,
+            title: lang.t("New Markdown Note", "မှတ်စုအသစ် ရေးရန်").into(),
+            subtitle: lang
+                .t("Open the note editor", "မှတ်စု တည်းဖြတ်စာမျက်နှာ ဖွင့်ရန်")
+                .into(),
             action: PaletteAction::Navigate(Route::Collection {
                 edit: Some("new".into()),
             }),
         },
         PaletteEntry {
-            group: "Actions",
-            title: "Open Knowledge Graph".into(),
-            subtitle: "Full-screen Obsidian-style canvas".into(),
+            group: grp_actions,
+            title: lang.t("Open Knowledge Graph", "ဗဟုသုတ ဂရပ် ဖွင့်ရန်").into(),
+            subtitle: lang
+                .t(
+                    "Explore and connect nodes visually",
+                    "အချက်အလက်များကို ဂရပ်ဖြင့် ချိတ်ဆက်ကြည့်ရှုရန်",
+                )
+                .into(),
             action: PaletteAction::Navigate(Route::Graph {
                 node: None,
                 q: None,
             }),
         },
         PaletteEntry {
-            group: "Actions",
-            title: "Run Fact Verification".into(),
-            subtitle: "Smart Web Search (with or without AI)".into(),
+            group: grp_actions,
+            title: lang.t("Verify Facts & Claims", "အချက်အလက် စစ်ဆေးရန်").into(),
+            subtitle: lang
+                .t(
+                    "Smart web search with or without AI",
+                    "AI ပါဝင်/မပါဝင်ဘဲ အင်တာနက်ရင်းမြစ်များဖြင့် စစ်ဆေးရန်",
+                )
+                .into(),
             action: PaletteAction::Navigate(Route::Verify { item: None }),
         },
         PaletteEntry {
-            group: "Actions",
-            title: "Open Kon Assistant & Copilot".into(),
-            subtitle: "Vault Q&A, Claim Audit & Copilot Auto-Control".into(),
+            group: grp_actions,
+            title: lang.t("Open Kon Assistant", "Kon AI အကူ ဖွင့်ရန်").into(),
+            subtitle: lang
+                .t(
+                    "Ask your notes, audit claims, or use Copilot",
+                    "မှတ်စုများမေးမြန်းရန်၊ စစ်ဆေးရန်နှင့် Copilot သုံးရန်",
+                )
+                .into(),
             action: PaletteAction::Navigate(Route::Assistant {}),
         },
         PaletteEntry {
-            group: "Actions",
-            title: match ui.theme_attr() {
-                "midnight" => "Switch to Yellow Cyberpunk Theme".into(),
-                "cyberpunk" => "Switch to Light Theme".into(),
-                _ => "Switch to Midnight Theme".into(),
+            group: grp_actions,
+            title: if lang.is_my() {
+                "Switch Language to English".into()
+            } else {
+                "ဘာသာစကားကို မြန်မာသို့ ပြောင်းရန် (Burmese)".into()
             },
-            subtitle: "Cycle Midnight → Yellow Cyberpunk → Light".into(),
+            subtitle: lang
+                .t(
+                    "Toggle English and Burmese UI",
+                    "အင်္ဂလိပ်နှင့် မြန်မာ ဘာသာပြောင်းရန်",
+                )
+                .into(),
+            action: PaletteAction::ToggleLanguage,
+        },
+        PaletteEntry {
+            group: grp_actions,
+            title: match ui.theme_attr() {
+                "midnight" => lang
+                    .t("Switch to Yellow Cyberpunk Theme", "ဆိုက်ဘာ အဝါရောင်သို့ ပြောင်းရန်")
+                    .into(),
+                "cyberpunk" => lang
+                    .t("Switch to Light Theme", "အလင်းအရောင်သို့ ပြောင်းရန်")
+                    .into(),
+                _ => lang
+                    .t("Switch to Midnight Theme", "ညအမှောင်အရောင်သို့ ပြောင်းရန်")
+                    .into(),
+            },
+            subtitle: lang
+                .t(
+                    "Cycle Midnight → Cyberpunk → Light",
+                    "ညအမှောင် → ဆိုက်ဘာ → အလင်း အရောင်ပြောင်းရန်",
+                )
+                .into(),
             action: PaletteAction::ToggleTheme,
         },
         PaletteEntry {
-            group: "Actions",
+            group: grp_actions,
             title: if *ui.reduced_motion.read() {
-                "Enable Neural Background Motion".into()
+                lang.t("Enable Background Motion", "နောက်ခံလှုပ်ရှားမှု ပြန်ဖွင့်ရန်")
+                    .into()
             } else {
-                "Calm Background Animation (Reduced Motion)".into()
+                lang.t("Pause Background Motion", "နောက်ခံလှုပ်ရှားမှု ရပ်ထားရန်")
+                    .into()
             },
-            subtitle: "Toggle neural canvas physics".into(),
+            subtitle: lang
+                .t("Toggle background animation", "နောက်ခံ အန်နီမေးရှင်း အဖွင့်/အပိတ်")
+                .into(),
             action: PaletteAction::ToggleMotion,
         },
         PaletteEntry {
-            group: "Actions",
-            title: "AI Providers & Firecrawl Settings".into(),
-            subtitle: "Configure Gemini, Ollama, OpenAI-compatible, Firecrawl".into(),
+            group: grp_actions,
+            title: lang.t("Open Settings", "ဆက်တင်များ ဖွင့်ရန်").into(),
+            subtitle: lang
+                .t(
+                    "Configure AI models, Firecrawl, theme, and language",
+                    "AI မော်ဒယ်၊ Firecrawl၊ အရောင်နှင့် ဘာသာစကား ပြင်ဆင်ရန်",
+                )
+                .into(),
             action: PaletteAction::Navigate(Route::Settings {}),
         },
     ];
 
     for act in quick_actions {
         if q.is_empty()
-            || act.title.to_ascii_lowercase().contains(&q)
-            || act.subtitle.to_ascii_lowercase().contains(&q)
+            || act.title.to_lowercase().contains(&q)
+            || act.subtitle.to_lowercase().contains(&q)
         {
             entries.push(act);
         }
@@ -125,28 +181,22 @@ pub fn CommandPalette() -> Element {
 
     // Vault notes matching search
     for item in items {
-        let hit_title = item.title.to_ascii_lowercase().contains(&q);
-        let hit_tag = item
-            .tags
-            .iter()
-            .any(|t| t.to_ascii_lowercase().contains(&q));
+        let hit_title = item.title.to_lowercase().contains(&q);
+        let hit_tag = item.tags.iter().any(|t| t.to_lowercase().contains(&q));
         let hit_src = item
             .source_label
             .as_deref()
-            .map(|s| s.to_ascii_lowercase().contains(&q))
+            .map(|s| s.to_lowercase().contains(&q))
             .unwrap_or(false);
         if q.is_empty() || hit_title || hit_tag || hit_src {
+            let status_txt = lang.status_label(item.verification_status);
             let tag_str = if item.tags.is_empty() {
-                item.verification_status.as_str().to_string()
+                status_txt.to_string()
             } else {
-                format!(
-                    "{} · #{}",
-                    item.verification_status.as_str(),
-                    item.tags.join(" #")
-                )
+                format!("{status_txt} · #{}", item.tags.join(" #"))
             };
             entries.push(PaletteEntry {
-                group: "Notes",
+                group: grp_notes,
                 title: item.title.clone(),
                 subtitle: tag_str,
                 action: PaletteAction::Navigate(Route::Collection {
@@ -171,6 +221,10 @@ pub fn CommandPalette() -> Element {
         match action {
             PaletteAction::Navigate(route) => {
                 nav.push(route);
+            }
+            PaletteAction::ToggleLanguage => {
+                let next = ui.lang().toggle();
+                ui.set_lang(next);
             }
             PaletteAction::ToggleTheme => {
                 let next = match ui.theme_attr() {
@@ -213,7 +267,7 @@ pub fn CommandPalette() -> Element {
             div {
                 class: "w-full max-w-[580px] nv-glass-strong p-3 flex flex-col gap-2.5",
                 role: "dialog",
-                "aria-label": "Command Palette",
+                "aria-label": lang.t("Quick Search & Commands", "အမြန်ရှာဖွေမှုနှင့် လုပ်ဆောင်ချက်များ"),
                 onclick: move |evt| evt.stop_propagation(),
 
                 div { class: "flex items-center gap-2 px-1",
@@ -221,7 +275,7 @@ pub fn CommandPalette() -> Element {
                         class: "nv-input text-sm border-none shadow-none bg-transparent py-2",
                         r#type: "search",
                         autofocus: true,
-                        placeholder: "Jump to a note, tag, or command…",
+                        placeholder: lang.t("Search notes, tags, or commands…", "မှတ်စု၊ တဂ် သို့မဟုတ် လုပ်ဆောင်ချက် ရှာရန်…"),
                         value: "{query}",
                         oninput: move |e| {
                             query.set(e.value());
@@ -264,7 +318,7 @@ pub fn CommandPalette() -> Element {
                 div { class: "max-h-[360px] overflow-y-auto flex flex-col gap-1 pr-0.5",
                     if entries.is_empty() {
                         div { class: "py-8 text-center text-xs", style: "color: var(--nv-text-muted);",
-                            "No matching notes or commands"
+                            {lang.t("No matching notes or commands", "ကိုက်ညီသော မှတ်စု သို့မဟုတ် လုပ်ဆောင်ချက် မတွေ့ပါ")}
                         }
                     } else {
                         for (idx, entry) in entries.into_iter().enumerate() {
@@ -298,7 +352,7 @@ pub fn CommandPalette() -> Element {
                 }
 
                 div { class: "flex items-center justify-between px-2 pt-1 text-[0.7rem] nv-mono", style: "color: var(--nv-text-muted);",
-                    span { "↑↓ navigate · ↵ open · esc close" }
+                    span { {lang.t("↑↓ navigate · ↵ open · esc close", "↑↓ ရွေးရန် · ↵ ဖွင့်ရန် · esc ပိတ်ရန်")} }
                     span { "⌘K / Ctrl+K" }
                 }
             }

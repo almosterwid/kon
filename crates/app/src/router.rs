@@ -70,6 +70,7 @@ fn Auth() -> Element {
 fn AppLayout() -> Element {
     let mut ui = use_context::<UiState>();
     let route = use_route::<Route>();
+    let lang = ui.lang();
     let toast_opt = ui.toast.read().clone();
     let undo_item_opt = ui.undo_deleted_item.read().clone();
 
@@ -187,19 +188,32 @@ fn AppLayout() -> Element {
                                     }).await {
                                         Ok(_) => {
                                             ui.bump_vault();
-                                            ui.notify(format!("Restored \"{}\"", restore.title));
+                                            let msg = if ui.lang().is_my() {
+                                                format!("“{}” ကို ပြန်လည်သိမ်းဆည်းပြီးပါပြီ", restore.title)
+                                            } else {
+                                                format!("Restored \"{}\"", restore.title)
+                                            };
+                                            ui.notify(msg);
                                         }
-                                        Err(e) => ui.notify_error(format!("Undo failed: {e}")),
+                                        Err(e) => {
+                                            let msg = if ui.lang().is_my() {
+                                                format!("ပြန်ယူမရပါ: {e}")
+                                            } else {
+                                                format!("Undo failed: {e}")
+                                            };
+                                            ui.notify_error(msg);
+                                        }
                                     }
                                 });
                             },
-                            "Undo"
+                            {lang.t("Undo", "ပြန်ယူရန်")}
                         }
                     }
 
                     button {
                         r#type: "button",
                         class: "nv-btn nv-btn-sm nv-btn-ghost px-1.5 py-0.5 ml-0.5",
+                        "aria-label": lang.t("Dismiss notification", "အသိပေးချက် ပိတ်ရန်"),
                         onclick: move |_| {
                             ui.undo_deleted_item.set(None);
                             ui.toast.set(None);
