@@ -6,7 +6,7 @@ ARG CARGO_MIRROR_INDEX=sparse+https://mirrors.ustc.edu.cn/crates.io-index/
 ARG DX_VERSION=0.7.10
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    pkg-config libssl-dev curl ca-certificates build-essential \
+    pkg-config libssl-dev curl ca-certificates build-essential binaryen \
     && rm -rf /var/lib/apt/lists/*
 
 # Configure resilient Cargo mirror (override with --build-arg CARGO_MIRROR_INDEX="" to use crates.io directly)
@@ -62,8 +62,15 @@ COPY crates ./crates
 RUN cargo fetch --locked && \
     cargo fetch --locked --target wasm32-unknown-unknown
 
-# Build fullstack release bundle (server binary + hydrated WASM + Tailwind assets)
-RUN dx build --release --package neurovault-app --platform web --locked && \
+# Build fullstack release bundle (server binary + stripped/optimized WASM + Tailwind assets)
+RUN dx build --release --debug-symbols=false --package neurovault-app --platform web --locked && \
+    for wf in /app/target/dx/neurovault-app/release/web/public/wasm/*.wasm; do \
+      if [ -f "$wf" ]; then \
+        echo "Optimizing $wf ($(du -h "$wf" | cut -f1)) ..."; \
+        wasm-opt -Oz --strip-debug --strip-producers --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext "$wf" -o "${wf}.opt" && mv "${wf}.opt" "$wf"; \
+        echo "Optimized $wf -> $(du -h "$wf" | cut -f1)"; \
+      fi; \
+    done && \
     test -x /app/target/dx/neurovault-app/release/web/server
 
 FROM debian:trixie-slim AS runtime

@@ -121,7 +121,7 @@ pub fn SettingsPage() -> Element {
 
     rsx! {
         main { class: "nv-page-container flex flex-col gap-6",
-            header { class: "nv-glass p-6 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4",
+            header { class: "nv-glass p-4 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4",
                 div {
                     h1 { class: "nv-serif text-3xl sm:text-4xl m-0",
                         {lang.t("Settings", "ဆက်တင်များ")}
@@ -240,7 +240,7 @@ pub fn SettingsPage() -> Element {
                     let saved = find_saved(ProviderKind::Gemini);
                     let tested = find_test(ProviderKind::Gemini);
                     rsx! {
-                        section { class: "nv-glass p-6 flex flex-col gap-4",
+                        section { class: "nv-glass p-4 sm:p-6 flex flex-col gap-4",
                             div { class: "flex items-start justify-between gap-3",
                                 div {
                                     h2 { class: "text-lg font-semibold m-0", "Google Gemini" }
@@ -372,7 +372,7 @@ pub fn SettingsPage() -> Element {
                     let saved = find_saved(ProviderKind::Ollama);
                     let tested = find_test(ProviderKind::Ollama);
                     rsx! {
-                        section { class: "nv-glass p-6 flex flex-col gap-4",
+                        section { class: "nv-glass p-4 sm:p-6 flex flex-col gap-4",
                             div { class: "flex items-start justify-between gap-3",
                                 div {
                                     h2 { class: "text-lg font-semibold m-0",
@@ -493,7 +493,7 @@ pub fn SettingsPage() -> Element {
                     let saved = find_saved(ProviderKind::OpenAiCompatible);
                     let tested = find_test(ProviderKind::OpenAiCompatible);
                     rsx! {
-                        section { class: "nv-glass p-6 flex flex-col gap-4",
+                        section { class: "nv-glass p-4 sm:p-6 flex flex-col gap-4",
                             div { class: "flex items-start justify-between gap-3",
                                 div {
                                     h2 { class: "text-lg font-semibold m-0",
@@ -670,7 +670,7 @@ pub fn SettingsPage() -> Element {
                     let saved = find_saved(ProviderKind::Firecrawl);
                     let tested = find_test(ProviderKind::Firecrawl);
                     rsx! {
-                        section { class: "nv-glass p-6 flex flex-col gap-4",
+                        section { class: "nv-glass p-4 sm:p-6 flex flex-col gap-4",
                             div { class: "flex items-start justify-between gap-3",
                                 div {
                                     h2 { class: "text-lg font-semibold m-0",

@@ -100,7 +100,7 @@ pub fn Navbar() -> Element {
                         span { class: "text-[1.02rem] font-semibold tracking-[-0.025em]",
                             "Kon"
                         }
-                        span { class: "text-[0.66rem] uppercase tracking-[0.12em] opacity-60 nv-mono",
+                        span { class: "hidden sm:block text-[0.66rem] uppercase tracking-[0.12em] opacity-60 nv-mono",
                             {lang.t("Knowledge Graph", "ဗဟုသုတ ဂရပ်")}
                         }
                     }
@@ -118,10 +118,10 @@ pub fn Navbar() -> Element {
 
                 // Right Controls
                 div { class: "flex items-center gap-1.5 sm:gap-2",
-                    // Quick Command Palette Trigger
+                    // Quick Command Palette Trigger (desktop/tablet)
                     button {
                         r#type: "button",
-                        class: "nv-btn nv-btn-sm nv-mono",
+                        class: "nv-btn nv-btn-sm nv-mono hidden sm:inline-flex",
                         title: lang.t("Search notes and commands (Ctrl+K / Cmd+K)", "မှတ်စုနှင့် လုပ်ဆောင်ချက်များ ရှာရန် (Ctrl+K)"),
                         "aria-label": lang.t("Open quick search", "အမြန်ရှာဖွေမှု ဖွင့်ရန်"),
                         onclick: move |_| ui.command_palette_open.set(true),
@@ -186,7 +186,7 @@ pub fn Navbar() -> Element {
                         span { class: "text-xs hidden sm:inline", "{theme_label}" }
                     }
 
-                    if let Some(user) = user_opt {
+                    if let Some(ref user) = user_opt {
                         div { class: "hidden sm:flex items-center gap-2 pl-1",
                             span { class: "text-xs opacity-80 max-w-[110px] truncate", "{user.display_name}" }
                             button {
@@ -209,13 +209,14 @@ pub fn Navbar() -> Element {
                         r#type: "button",
                         class: "nv-btn nv-btn-icon nv-mobile-only",
                         "aria-label": lang.t("Toggle navigation menu", "မီနူး ဖွင့်/ပိတ်ရန်"),
+                        "aria-expanded": "{mobile_open()}",
                         onclick: move |_| mobile_open.set(!mobile_open()),
-                        "≡"
+                        if mobile_open() { "×" } else { "≡" }
                     }
                 }
             }
 
-            // Mobile Drawer
+            // Mobile / Tablet Drawer
             if mobile_open() {
                 div { class: "nv-glass-strong mt-2 p-3 flex-col gap-1 nv-mobile-drawer",
                     Link { to: Route::Home {}, class: link_cls(matches!(route, Route::Home {})), onclick: move |_| mobile_open.set(false), {lang.t("Home", "ပင်မ")} }
@@ -224,7 +225,52 @@ pub fn Navbar() -> Element {
                     Link { to: Route::Verify { item: None }, class: link_cls(matches!(route, Route::Verify { .. })), onclick: move |_| mobile_open.set(false), {lang.t("Fact Verification", "အချက်အလက် စစ်ဆေးရန်")} }
                     Link { to: Route::Assistant {}, class: link_cls(matches!(route, Route::Assistant {})), onclick: move |_| mobile_open.set(false), {lang.t("Kon Assistant", "Kon AI အကူ")} }
                     Link { to: Route::Settings {}, class: link_cls(matches!(route, Route::Settings {})), onclick: move |_| mobile_open.set(false), {lang.t("Settings", "ဆက်တင်များ")} }
-                    Link { to: Route::Auth {}, class: link_cls(matches!(route, Route::Auth {})), onclick: move |_| mobile_open.set(false), {lang.t("Account", "အကောင့်")} }
+
+                    div { class: "h-px my-1.5", style: "background: var(--nv-border);" }
+
+                    div { class: "flex flex-wrap items-center justify-between gap-2 px-1 py-1",
+                        button {
+                            r#type: "button",
+                            class: "nv-btn nv-btn-sm",
+                            onclick: move |_| {
+                                mobile_open.set(false);
+                                ui.command_palette_open.set(true);
+                            },
+                            {lang.t("Quick Search", "အမြန်ရှာရန်")}
+                        }
+                        button {
+                            r#type: "button",
+                            class: "nv-btn nv-btn-sm",
+                            onclick: toggle_motion,
+                            if reduced {
+                                {lang.t("Motion: Off", "လှုပ်ရှားမှု: ပိတ်")}
+                            } else {
+                                {lang.t("Motion: On", "လှုပ်ရှားမှု: ဖွင့်")}
+                            }
+                        }
+                        if let Some(ref user) = user_opt {
+                            button {
+                                r#type: "button",
+                                class: "nv-btn nv-btn-sm nv-btn-ghost",
+                                onclick: move |evt| {
+                                    mobile_open.set(false);
+                                    do_logout(evt);
+                                },
+                                if lang.is_my() {
+                                    "ထွက်ရန် ({user.display_name})"
+                                } else {
+                                    "Sign out ({user.display_name})"
+                                }
+                            }
+                        } else {
+                            Link {
+                                to: Route::Auth {},
+                                class: "nv-btn nv-btn-sm nv-btn-primary",
+                                onclick: move |_| mobile_open.set(false),
+                                {lang.t("Sign in", "ဝင်ရန်")}
+                            }
+                        }
+                    }
                 }
             }
         }

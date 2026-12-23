@@ -37,7 +37,7 @@ async-trait = "0.1"
 futures = "0.3"
 axum = { version = "0.8", features = ["multipart"] }
 tower = "0.5"
-tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip", "limit"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip", "compression-br", "limit"] }
 http = "1.2"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
 
@@ -108,8 +108,10 @@ neurovault-verification = { path = "crates/verification" }
 neurovault-import-export = { path = "crates/import_export" }
 
 [profile.release]
-opt-level = 3
+opt-level = "s"
 lto = "thin"
+codegen-units = 1
+strip = "symbols"
 
 [profile.wasm-dev]
 inherits = "dev"

@@ -46,12 +46,18 @@ mod wasm_impl {
         theme: String,
         reduced_motion: bool,
         time: f64,
+        frame_tick: u32,
         raf_id: Option<i32>,
     }
 
     impl BgState {
         fn new(width: f64, height: f64, dpr: f64, theme: String, reduced_motion: bool) -> Self {
-            let count = ((width * height) / 18_500.0).clamp(44.0, 96.0) as usize;
+            // Keep particle count light on phones/tablets for smooth scrolling and low battery use
+            let count = if width < 768.0 {
+                ((width * height) / 26_000.0).clamp(16.0, 26.0) as usize
+            } else {
+                ((width * height) / 20_000.0).clamp(36.0, 72.0) as usize
+            };
             let mut neurons = Vec::with_capacity(count);
             // Deterministic LCG for smooth repeatable dispersion without OS RNG in WASM
             let mut seed: u64 = 0x9E37_79B9_7F4A_7C15;
@@ -94,6 +100,7 @@ mod wasm_impl {
                 theme,
                 reduced_motion,
                 time: 0.0,
+                frame_tick: 0,
                 raf_id: None,
             }
         }
@@ -351,7 +358,11 @@ mod wasm_impl {
                 .ok()
                 .and_then(|v| v.as_f64())
                 .unwrap_or(800.0);
-            let dpr = window.device_pixel_ratio().clamp(1.0, 2.0);
+            let dpr = if w < 768.0 {
+                window.device_pixel_ratio().clamp(1.0, 1.5)
+            } else {
+                window.device_pixel_ratio().clamp(1.0, 2.0)
+            };
             canvas.set_width((w * dpr) as u32);
             canvas.set_height((h * dpr) as u32);
 
@@ -403,17 +414,27 @@ mod wasm_impl {
                 .add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
             on_resize.forget();
 
-            // Animation frame loop
+            // Animation frame loop (throttled on phones, paused when tab hidden or reduced_motion)
             type RafSlot = Rc<RefCell<Option<Closure<dyn FnMut()>>>>;
             let f: RafSlot = Rc::new(RefCell::new(None));
             let g = f.clone();
             let st_anim = state.clone();
             let win_anim = window.clone();
+            let doc_anim = document.clone();
+            // Draw frame 0 immediately
+            st_anim.borrow().draw(&ctx);
             *g.borrow_mut() = Some(Closure::new(move || {
                 {
                     let mut s = st_anim.borrow_mut();
-                    s.step();
-                    s.draw(&ctx);
+                    s.frame_tick = s.frame_tick.wrapping_add(1);
+                    let is_mobile = s.width < 768.0;
+                    let should_draw = !doc_anim.hidden()
+                        && !s.reduced_motion
+                        && (!is_mobile || (s.frame_tick & 1) == 0);
+                    if should_draw {
+                        s.step();
+                        s.draw(&ctx);
+                    }
                 }
                 if let Some(cb) = f.borrow().as_ref() {
                     let id = win_anim

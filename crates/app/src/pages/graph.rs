@@ -536,7 +536,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                             oninput: move |e| new_node_label.set(e.value()),
                         }
                     }
-                    label { class: "flex flex-col gap-1 text-xs w-[135px]",
+                    label { class: "flex flex-col gap-1 text-xs w-full sm:w-[135px]",
                         span { style: "color: var(--nv-text-muted);",
                             {lang.t("Kind", "အမျိုးအစား")}
                         }
@@ -548,7 +548,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                             option { value: "source", selected: new_node_kind() == NodeKind::Source, {lang.t("Source ■", "ရင်းမြစ် ■")} }
                         }
                     }
-                    label { class: "flex flex-col gap-1 text-xs w-[170px]",
+                    label { class: "flex flex-col gap-1 text-xs w-full sm:w-[170px]",
                         span { style: "color: var(--nv-text-muted);",
                             {lang.t("Tags (optional)", "တဂ်များ (ရွေးချယ်ခွင့်)")}
                         }
@@ -592,7 +592,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
             }
 
             // Full-Screen Graph Canvas + Docked Note & Backlinks Inspector
-            div { class: "relative flex-1 grid grid-cols-1 md:grid-cols-12 gap-3 min-h-[74vh]",
+            div { class: "relative flex-1 grid grid-cols-1 md:grid-cols-12 gap-3 min-h-[58dvh] md:min-h-[74vh]",
                 div {
                     class: if selected_node.read().is_some() {
                         "md:col-span-8 nv-glass p-2 relative overflow-hidden"
@@ -600,11 +600,11 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                         "md:col-span-12 nv-glass p-2 relative overflow-hidden"
                     },
                     if graph_loading {
-                        div { class: "h-[74vh] flex items-center justify-center text-sm opacity-70",
+                        div { class: "h-[56dvh] min-h-[340px] sm:h-[66vh] md:h-[74vh] flex items-center justify-center text-sm opacity-70",
                             {lang.t("Loading knowledge graph…", "ဗဟုသုတဂရပ်ကို ဖွင့်နေပါသည်…")}
                         }
                     } else if snapshot.nodes.is_empty() {
-                        div { class: "h-[72vh] flex flex-col items-center justify-center gap-3 text-sm opacity-75",
+                        div { class: "h-[54dvh] min-h-[320px] md:h-[72vh] flex flex-col items-center justify-center gap-3 text-sm opacity-75 px-4 text-center",
                             span { {lang.t("Your knowledge graph has no nodes yet.", "ဂရပ်တွင် အမှတ်များ မရှိသေးပါ။")} }
                             div { class: "flex items-center gap-2",
                                 button {
@@ -629,7 +629,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                             is_dark,
                             is_cyberpunk,
                             reduced_motion: reduced,
-                            height_class: "h-[74vh]".to_string(),
+                            height_class: "h-[56dvh] min-h-[340px] sm:h-[66vh] md:h-[74vh]".to_string(),
                             fit_trigger: fit_trigger(),
                             reheat_trigger: reheat_trigger(),
                             connect_mode: connect_mode(),
@@ -708,7 +708,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                     }
 
                     // Bottom-left Telemetry & Shape Legend
-                    div { class: "absolute bottom-4 left-4 nv-glass-strong px-3.5 py-2 rounded-xl flex flex-wrap items-center gap-3 text-[0.72rem]",
+                    div { class: "absolute bottom-3 left-3 right-3 sm:right-auto nv-glass-strong px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl flex flex-wrap items-center gap-2 sm:gap-3 text-[0.72rem]",
                         span { class: "nv-mono nv-tabular",
                             if lang.is_my() {
                                 if visible_node_count != snapshot.nodes.len() {
@@ -722,7 +722,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                                 "{snapshot.nodes.len()} nodes · {snapshot.edges.len()} links"
                             }
                         }
-                        span { class: "opacity-65",
+                        span { class: "hidden sm:inline opacity-65",
                             {lang.t(
                                 "● Note  ◆ Concept  ■ Source · Shift+Drag to connect · Del to remove",
                                 "● မှတ်စု  ◆ အယူအဆ  ■ ရင်းမြစ် · Shift+Drag ဖြင့်ချိတ် · Del ဖြင့်ဖျက်",
@@ -766,7 +766,7 @@ pub fn GraphPage(node: Option<String>, q: Option<String>) -> Element {
                             .collect();
                         let cur_lang = lang;
                         rsx! {
-                            aside { class: "md:col-span-4 nv-glass-strong p-5 flex flex-col gap-4 max-h-[76vh] overflow-y-auto",
+                            aside { class: "md:col-span-4 nv-glass-strong p-4 sm:p-5 flex flex-col gap-4 md:max-h-[76vh] md:overflow-y-auto",
                                 div { class: "flex items-start justify-between gap-2",
                                     div { class: "flex flex-col gap-1",
                                         span { class: "text-xs", style: "color: var(--nv-text-muted);",

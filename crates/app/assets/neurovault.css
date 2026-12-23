@@ -1,5 +1,5 @@
-/* Kon v2 Design System — Editorial Glassmorphism, Yellow Neon Cyberpunk, Burmese Unicode & Impeccable Craft */
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+/* Kon v2 Design System — Editorial Glassmorphism, Yellow Neon Cyberpunk, Burmese Unicode & Impeccable Craft
+   Fonts are loaded asynchronously via preconnect + non-blocking stylesheet in <head> (zero white-screen render blocking). */
 
 :root,
 [data-theme="midnight"] {
@@ -253,16 +253,26 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  overflow-x: clip;
   background-color: var(--nv-bg);
   color: var(--nv-text);
   font-family: 'Plus Jakarta Sans', 'Noto Sans Myanmar', 'Padauk', 'Myanmar Text', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   caret-color: var(--nv-accent);
   text-underline-offset: 0.22em;
   scrollbar-color: var(--nv-border-strong) transparent;
   scrollbar-width: thin;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
 }
 
 ::selection {
@@ -304,7 +314,9 @@ h2 {
 
 .nv-root {
   min-height: 100vh;
+  min-height: 100dvh;
   position: relative;
+  overflow-x: clip;
   color: var(--nv-text);
   background:
     radial-gradient(ellipse 68% 48% at 14% 10%, var(--nv-bg-radial-a), transparent 68%),
@@ -320,6 +332,7 @@ h2 {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: 0;
   pointer-events: none;
 }
@@ -328,8 +341,10 @@ h2 {
   position: relative;
   z-index: 1;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Typography helpers */
@@ -1130,7 +1145,7 @@ h2 {
     padding: 10px 12px 0;
   }
   .nv-page-container {
-    padding: 20px 14px 48px;
+    padding: 18px 14px 44px;
   }
   .nv-desktop-only {
     display: none !important;
@@ -1140,5 +1155,91 @@ h2 {
   }
   .nv-mobile-drawer {
     display: flex;
+  }
+}
+
+/* Mobile performance & touch-ergonomics polish (320px–768px phones & small tablets) */
+@media (max-width: 768px) {
+  .nv-glass,
+  .nv-glass-strong,
+  .nv-glass-subtle,
+  .nv-navbar,
+  .nv-chat-shell {
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+  }
+
+  .nv-glass {
+    border-radius: 18px;
+  }
+
+  .nv-glass-strong {
+    border-radius: 20px;
+  }
+
+  .nv-navbar-wrap {
+    padding: 8px 10px 0;
+  }
+
+  .nv-navbar {
+    padding: 8px 10px;
+    gap: 8px;
+    border-radius: 15px;
+  }
+
+  .nv-logo-crest {
+    width: 34px;
+    height: 34px;
+  }
+
+  .nv-page-container {
+    padding: 14px 10px 36px;
+  }
+
+  .nv-chat-header {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .nv-chat-user-bubble {
+    max-width: 92%;
+    padding: 10px 13px;
+    font-size: 0.88rem;
+  }
+
+  .nv-chat-composer {
+    padding: 10px 11px 8px;
+  }
+
+  .nv-seg {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .nv-btn,
+  .nv-nav-link {
+    min-height: 36px;
+  }
+
+  .nv-btn-sm {
+    min-height: 32px;
+    padding: 5px 9px;
+  }
+
+  .nv-input,
+  .nv-select,
+  .nv-textarea {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 400px) {
+  .nv-navbar {
+    padding: 7px 8px;
+    gap: 6px;
+  }
+  .nv-btn-sm {
+    padding: 5px 8px;
+    font-size: 0.76rem;
   }
 }

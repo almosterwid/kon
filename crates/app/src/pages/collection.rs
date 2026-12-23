@@ -624,7 +624,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
             }
 
             // Header & Primary Capture Actions
-            header { class: "nv-glass p-6 sm:p-7 flex flex-col gap-5",
+            header { class: "nv-glass p-4 sm:p-7 flex flex-col gap-4 sm:gap-5",
                 div { class: "flex flex-col lg:flex-row lg:items-end justify-between gap-4",
                     div {
                         h1 { class: "nv-serif text-3xl sm:text-4xl m-0",
@@ -693,7 +693,7 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
                                 {lang.t("Export ▾", "ထုတ်ယူရန် ▾")}
                             }
                             if show_export_menu() {
-                                div { class: "absolute right-0 mt-2 w-60 nv-glass-strong p-2 flex flex-col gap-1 z-30",
+                                div { class: "absolute left-0 sm:left-auto sm:right-0 mt-2 w-60 nv-glass-strong p-2 flex flex-col gap-1 z-30",
                                     a {
                                         href: "/api/export/obsidian",
                                         class: "nv-nav-link text-xs",
@@ -1090,10 +1090,10 @@ pub fn CollectionPage(edit: Option<String>) -> Element {
             }
 
             // Filter & View Controls
-            div { class: "nv-glass p-4 flex flex-col md:flex-row md:items-center justify-between gap-3",
+            div { class: "nv-glass p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3",
                 div { class: "flex flex-wrap items-center gap-2 flex-1",
                     input {
-                        class: "nv-input max-w-xs text-xs",
+                        class: "nv-input w-full sm:max-w-xs text-xs",
                         r#type: "search",
                         placeholder: lang.t(
                             "Search title, content, source, or tag…",

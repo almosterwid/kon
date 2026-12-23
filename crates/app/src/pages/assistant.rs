@@ -309,7 +309,7 @@ pub fn AssistantPage() -> Element {
 
     rsx! {
         main { class: "nv-page-container flex flex-col gap-4 max-w-[1060px]",
-            section { class: "nv-chat-shell min-h-[78vh]",
+            section { class: "nv-chat-shell min-h-[calc(100dvh-104px)] sm:min-h-[78vh]",
                 // Top Telemetry Header (adapts cleanly to Midnight, Cyberpunk, and Light)
                 header { class: "nv-chat-header",
                     div { class: "flex items-center gap-2.5",
@@ -420,7 +420,7 @@ pub fn AssistantPage() -> Element {
                 }
 
                 // Conversation Stream
-                div { class: "flex-1 p-5 sm:p-6 flex flex-col gap-5 overflow-y-auto max-h-[60vh]",
+                div { class: "flex-1 p-3.5 sm:p-6 flex flex-col gap-4 sm:gap-5 overflow-y-auto max-h-[54dvh] sm:max-h-[60vh]",
                     if messages.read().is_empty() {
                         div { class: "my-auto py-8 flex flex-col gap-4 max-w-2xl mx-auto text-center items-center",
                             div { class: "nv-logo-crest nv-logo-crest-lg",
@@ -587,7 +587,7 @@ pub fn AssistantPage() -> Element {
                 }
 
                 // Bottom Suggestion Chips + Composer
-                footer { class: "p-4 sm:p-5 border-t flex flex-col gap-3", style: "border-color: var(--nv-border);",
+                footer { class: "p-3 sm:p-5 border-t flex flex-col gap-2.5 sm:gap-3", style: "border-color: var(--nv-border);",
                     // Quick Prompt Chips
                     div { class: "flex flex-wrap items-center gap-2",
                         button {
@@ -807,7 +807,7 @@ pub fn AssistantPage() -> Element {
                             div { class: "flex items-center gap-2",
                                 button {
                                     r#type: "button",
-                                    class: "nv-btn nv-btn-sm nv-mono",
+                                    class: "nv-btn nv-btn-sm nv-mono hidden sm:inline-flex",
                                     title: lang.t("Open quick search (Ctrl+K / Cmd+K)", "အမြန်ရှာဖွေမှု (Ctrl+K)"),
                                     onclick: move |_| ui.command_palette_open.set(true),
                                     "⌘K"

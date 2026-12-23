@@ -156,7 +156,7 @@ fn AppLayout() -> Element {
 
             if let Some((msg, is_err)) = toast_opt {
                 div {
-                    class: "fixed bottom-5 right-5 z-50 nv-toast px-4 py-3 rounded-2xl max-w-md flex items-center gap-3 text-xs",
+                    class: "fixed bottom-4 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 z-50 nv-toast px-4 py-3 rounded-2xl sm:max-w-md flex items-center gap-3 text-xs",
                     style: if is_err {
                         "border-color: rgba(245, 158, 11, 0.45);"
                     } else {

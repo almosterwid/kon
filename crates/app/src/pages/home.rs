@@ -47,8 +47,8 @@ pub fn HomePage() -> Element {
     rsx! {
         main { class: "nv-page-container flex flex-col gap-9",
             // Hero Split: Clear Product Thesis + Live Interactive Force Graph
-            section { class: "grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch pt-2",
-                div { class: "lg:col-span-5 nv-glass p-7 sm:p-9 flex flex-col justify-between gap-7",
+            section { class: "grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch pt-1 sm:pt-2",
+                div { class: "lg:col-span-5 nv-glass p-5 sm:p-8 flex flex-col justify-between gap-6 sm:gap-7",
                     div { class: "flex flex-col gap-5",
                         div { class: "flex items-center gap-3.5",
                             div { class: "nv-logo-crest nv-logo-crest-lg",
@@ -170,7 +170,7 @@ pub fn HomePage() -> Element {
 
                     div { class: "relative rounded-[18px] border overflow-hidden", style: "border-color: var(--nv-border); background: var(--nv-glass-subtle);",
                         if snapshot.nodes.is_empty() {
-                            div { class: "h-[430px] flex items-center justify-center text-sm opacity-70",
+                            div { class: "h-[300px] sm:h-[380px] lg:h-[430px] flex items-center justify-center text-sm opacity-70",
                                 {lang.t("Loading knowledge graph…", "ဗဟုသုတဂရပ်ကို ဖွင့်နေပါသည်…")}
                             }
                         } else {
@@ -182,7 +182,7 @@ pub fn HomePage() -> Element {
                                 is_dark,
                                 is_cyberpunk: ui.is_cyberpunk(),
                                 reduced_motion: reduced,
-                                height_class: "h-[430px]".to_string(),
+                                height_class: "h-[300px] sm:h-[380px] lg:h-[430px]".to_string(),
                                 fit_trigger: fit_tick(),
                                 reheat_trigger: 0,
                                 on_select: move |node| preview_selected.set(node),
@@ -207,7 +207,7 @@ pub fn HomePage() -> Element {
 
                         // Compact floating inspector when user clicks a node in preview
                         if let Some(node) = preview_selected.read().clone() {
-                            div { class: "absolute top-3 right-3 max-w-[270px] nv-glass-strong p-3.5 rounded-2xl flex flex-col gap-2",
+                            div { class: "absolute inset-x-3 top-3 sm:inset-auto sm:top-3 sm:right-3 sm:max-w-[270px] nv-glass-strong p-3.5 rounded-2xl flex flex-col gap-2",
                                 div { class: "flex items-start justify-between gap-2",
                                     span { class: "text-sm font-semibold leading-snug", "{node.label}" }
                                     button {

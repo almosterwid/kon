@@ -83,6 +83,7 @@ pub fn GraphCanvas(
             canvas {
                 id: "{canvas_id}",
                 class: "{cursor_cls}",
+                style: "touch-action: none;",
                 "aria-label": "Interactive Kon Knowledge Graph",
                 tabindex: "0",
             }

@@ -271,7 +271,7 @@ pub fn VerifyPage(item: Option<String>) -> Element {
     rsx! {
         main { class: "nv-page-container flex flex-col gap-6",
             // Header, Quiet Engine Status Strip & Pipeline Stages
-            header { class: "nv-glass p-6 sm:p-7 flex flex-col gap-5",
+            header { class: "nv-glass p-4 sm:p-7 flex flex-col gap-4 sm:gap-5",
                 div { class: "flex flex-col lg:flex-row lg:items-end justify-between gap-4",
                     div {
                         h1 { class: "nv-serif text-3xl sm:text-4xl m-0",
@@ -289,7 +289,7 @@ pub fn VerifyPage(item: Option<String>) -> Element {
                 }
 
                 // 4-step pipeline strip (highlights active step during live run)
-                div { class: "grid grid-cols-2 lg:grid-cols-4 gap-2.5",
+                div { class: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5",
                     PipelineStep {
                         step: "1",
                         title: lang.t("Extract Claims", "အချက်များ ခွဲထုတ်"),

@@ -18,6 +18,59 @@ pub const TAILWIND_CSS: Asset = asset!("/assets/tailwind.css");
 pub const NEUROVAULT_CSS: Asset = asset!("/assets/neurovault.css");
 pub const LOGO_ASSET: Asset = asset!("/assets/logo.jpg");
 
+/// Tiny inline critical CSS emitted in SSR `<head>` so first paint is never a blinding white flash
+/// while external stylesheets or WASM download on slower mobile connections.
+const CRITICAL_BOOT_CSS: &str = r#"
+html,body{margin:0;padding:0;min-height:100%;background:#060a14;color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans Myanmar',sans-serif;-webkit-text-size-adjust:100%;}
+html[data-theme="light"],html[data-theme="light"] body{background:#f3f6fb;color:#0b1220;}
+html[data-theme="cyberpunk"],html[data-theme="cyberpunk"] body{background:#07080a;color:#f5f5ef;}
+"#;
+
+/// Runs synchronously in `<head>` before first paint to apply saved theme/language immediately
+/// and load Google Fonts asynchronously (never render-blocking).
+const EARLY_BOOT_SCRIPT: &str = r#"
+(function(){try{
+var d=document.documentElement;
+var t=localStorage.getItem('nv_theme');
+var resolved=(t==='light'||t==='midnight'||t==='cyberpunk')?t:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'midnight');
+d.setAttribute('data-theme',resolved);
+var l=localStorage.getItem('nv_lang');
+if(l==='my'||l==='en'){d.setAttribute('lang',l);}
+var href='https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap';
+if(!document.getElementById('nv-gfonts')){
+var lk=document.createElement('link');
+lk.id='nv-gfonts';lk.rel='stylesheet';lk.href=href;lk.media='print';
+lk.onload=function(){this.media='all';};
+document.head.appendChild(lk);
+}
+}catch(e){}})();
+"#;
+
+#[cfg(feature = "server")]
+async fn static_cache_middleware(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let path = req.uri().path().to_string();
+    let mut resp = next.run(req).await;
+    if resp.status().is_success() {
+        let cache_val = if path.starts_with("/assets/") {
+            Some("public, max-age=31536000, immutable")
+        } else if path.starts_with("/wasm/") {
+            Some("public, max-age=3600, stale-while-revalidate=86400")
+        } else {
+            None
+        };
+        if let Some(val) = cache_val {
+            if let Ok(hv) = axum::http::HeaderValue::from_str(val) {
+                resp.headers_mut()
+                    .insert(axum::http::header::CACHE_CONTROL, hv);
+            }
+        }
+    }
+    resp
+}
+
 fn main() {
     #[cfg(feature = "server")]
     {
@@ -35,6 +88,7 @@ fn main() {
             let api = server::routes::api_router(state);
             let router = dioxus::server::router(App)
                 .merge(api)
+                .layer(axum::middleware::from_fn(static_cache_middleware))
                 .layer(tower_http::compression::CompressionLayer::new())
                 .layer(tower_http::limit::RequestBodyLimitLayer::new(
                     10 * 1024 * 1024,
@@ -124,7 +178,23 @@ fn App() -> Element {
         });
     });
 
+    // Keep <html data-theme="..."> in sync whenever theme changes so overscroll & body match
     let theme_attr = ui.theme_attr();
+    use_effect(move || {
+        let cur = ui.theme_attr();
+        #[cfg(target_arch = "wasm32")]
+        {
+            if let Some(win) = web_sys::window() {
+                if let Some(doc) = win.document() {
+                    if let Some(root) = doc.document_element() {
+                        let _ = root.set_attribute("data-theme", cur);
+                    }
+                }
+            }
+        }
+        let _ = cur;
+    });
+
     let cur_lang = ui.lang();
     let lang_attr = cur_lang.as_str();
     let rm_val = *ui.reduced_motion.read();
@@ -132,10 +202,21 @@ fn App() -> Element {
         "Kon — Living Knowledge Graph & Fact Verification",
         "Kon — ဗဟုသုတ ဂရပ်နှင့် အချက်အလက် စစ်ဆေးရေးစနစ်",
     );
+    let theme_color = match theme_attr {
+        "light" => "#f3f6fb",
+        "cyberpunk" => "#07080a",
+        _ => "#060a14",
+    };
 
     rsx! {
         document::Title { "{page_title}" }
+        document::Meta { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" }
+        document::Meta { name: "theme-color", content: "{theme_color}" }
         document::Link { rel: "icon", href: LOGO_ASSET }
+        document::Link { rel: "preconnect", href: "https://fonts.googleapis.com" }
+        document::Link { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "anonymous" }
+        document::Style { "{CRITICAL_BOOT_CSS}" }
+        document::Script { "{EARLY_BOOT_SCRIPT}" }
         document::Stylesheet { href: TAILWIND_CSS }
         document::Stylesheet { href: NEUROVAULT_CSS }
 

@@ -179,8 +179,8 @@ pub fn AuthPage() -> Element {
     let is_reset = matches!(cur_view, AuthView::ResetRequest | AuthView::ResetConfirm);
 
     rsx! {
-        main { class: "nv-page-container flex-1 flex items-center justify-center py-10",
-            div { class: "w-full max-w-[440px] nv-glass-strong p-7 sm:p-9 flex flex-col gap-6",
+        main { class: "nv-page-container flex-1 flex items-center justify-center py-6 sm:py-10",
+            div { class: "w-full max-w-[440px] nv-glass-strong p-5 sm:p-8 flex flex-col gap-5 sm:gap-6",
                 div { class: "flex flex-col items-center text-center gap-3",
                     div { class: "nv-logo-crest nv-logo-crest-lg",
                         img { src: LOGO_ASSET, alt: "Kon" }
