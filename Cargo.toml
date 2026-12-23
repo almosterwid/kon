@@ -111,7 +111,6 @@ neurovault-import-export = { path = "crates/import_export" }
 opt-level = "s"
 lto = "thin"
 codegen-units = 1
-strip = "symbols"
 
 [profile.wasm-dev]
 inherits = "dev"

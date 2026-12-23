@@ -62,8 +62,8 @@ COPY crates ./crates
 RUN cargo fetch --locked && \
     cargo fetch --locked --target wasm32-unknown-unknown
 
-# Build fullstack release bundle (server binary + stripped/optimized WASM + Tailwind assets)
-RUN dx build --release --debug-symbols=false --package neurovault-app --platform web --locked && \
+# Build fullstack release bundle, then post-strip & wasm-opt the final artifacts
+RUN dx build --release --package neurovault-app --platform web --locked && \
     for wf in /app/target/dx/neurovault-app/release/web/public/wasm/*.wasm; do \
       if [ -f "$wf" ]; then \
         echo "Optimizing $wf ($(du -h "$wf" | cut -f1)) ..."; \
@@ -71,6 +71,7 @@ RUN dx build --release --debug-symbols=false --package neurovault-app --platform
         echo "Optimized $wf -> $(du -h "$wf" | cut -f1)"; \
       fi; \
     done && \
+    strip --strip-unneeded /app/target/dx/neurovault-app/release/web/server || true && \
     test -x /app/target/dx/neurovault-app/release/web/server
 
 FROM debian:trixie-slim AS runtime
